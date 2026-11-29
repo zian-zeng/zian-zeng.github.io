@@ -1,0 +1,133 @@
+# Photo credits
+
+The photographs on this site are by the photographers below. They were downloaded from Unsplash on 2026-11-29 and are
+used under the Unsplash License (<https://unsplash.com/license>). Each was resized for the web and, where noted,
+cropped for phone screens; no photograph was retouched. Thank you to every one of them.
+
+## First screen: the opening view and the headshot screen
+
+- Photographer: Spenser Sembrat on Unsplash
+- Photo page: <https://unsplash.com/photos/an-aerial-view-of-a-lush-green-mountain-range-4kG66phaGwY>
+- Licence: free to use under the Unsplash License
+- Files: `greenridge-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens and the phone version of the paper screens.
+
+## First screen: autumn valley in mist
+
+- Photographer: martin bennie on Unsplash
+- Photo page: <https://unsplash.com/photos/a-view-of-a-mountain-range-and-clouds-from-above-oJxoDn1NfZQ>
+- Licence: free to use under the Unsplash License
+- Files: `autumnmist-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## First screen: the blue range, full and rising out of the paper
+
+- Photographer: Tobias Rademacher on Unsplash
+- Photo page: <https://unsplash.com/photos/black-and-white-mountains-under-white-sky-during-daytime-NuBvAE6VfSM>
+- Licence: free to use under the Unsplash License
+- Files: `layers-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens and the phone version of the paper screens.
+
+## First screen: coastal dunes at sunset
+
+- Photographer: Petr Vyšohlíd on Unsplash
+- Photo page: <https://unsplash.com/photos/coastal-dunes-and-beach-at-sunset-9fqwGqGLUxc>
+- Licence: free to use under the Unsplash License
+- Files: `dunes-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## First screen: the Alps at dusk
+
+- Photographer: Sam Ferrara on Unsplash
+- Photo page: <https://unsplash.com/photos/aerial-photo-of-foggy-mountains-1527pjeb6jg>
+- Licence: free to use under the Unsplash License
+- Files: `summit-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## First screen: the Main Reading Room of the Library of Congress
+
+- Photographer: Thai Tong on Unsplash
+- Photo page: <https://unsplash.com/photos/grand-interior-of-a-library-with-ornate-dome-and-seating-KAebIWMbXEI>
+- Licence: free to use under the Unsplash License
+- Files: `libdome-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## First screen: blue ridges at sunset
+
+- Photographer: KC Shum on Unsplash
+- Photo page: <https://unsplash.com/photos/a-view-of-a-mountain-range-with-fog-in-the-foreground-kO6HHWyJGJE>
+- Licence: free to use under the Unsplash License
+- Files: `blueridges-*`
+- Edits: resized to 5200, 3840, 2560, 1920 px wide; cropped for phone screens.
+
+## First screen: a forest lake in mist
+
+- Photographer: Sergey Pesterev on Unsplash
+- Photo page: <https://unsplash.com/photos/green-trees-near-lake-under-white-clouds-and-blue-sky-during-daytime-jWD3o-Ht8ZA>
+- Licence: free to use under the Unsplash License
+- Files: `lakeforest-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## The ink chapter under the first screen (shown in black and white, as a handscroll)
+
+- Photographer: yanhui xue on Unsplash
+- Photo page: <https://unsplash.com/photos/misty-karst-mountains-and-a-river-winding-through-a-valley-GFaXCBLqiRI>
+- Licence: free to use under the Unsplash License
+- Files: `ink-valley-*`
+- Edits: resized to 4080, 3000, 2000, 1280 px wide; stored in black and white.
+
+## Between Selected builds and About (shown almost in black and white)
+
+- Photographer: Wei Pan on Unsplash
+- Photo page: <https://unsplash.com/photos/mountains-covered-with-fog-R6mcsVqh1P8>
+- Licence: free to use under the Unsplash License
+- Files: `ink-clouds-*`
+- Edits: resized to 2560, 1920, 1280 px wide; cropped for phone screens.
+
+## Behind the Hamlet verse in About (shown in black and white)
+
+- Photographer: Toxic Smoker on Unsplash
+- Photo page: <https://unsplash.com/photos/misty-mountains-reflected-in-a-calm-river-zD2PaGcW58E>
+- Licence: free to use under the Unsplash License
+- Files: `ink-river-*`
+- Edits: resized to 1600, 1000 px wide; stored in black and white.
+
+## The closing chapter
+
+- Photographer: GoFind Orient on Unsplash
+- Photo page: <https://unsplash.com/photos/sunrise-over-a-wide-river-with-karst-mountains-h2Y67piNVH0>
+- Licence: free to use under the Unsplash License
+- Files: `riverdawn-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## The opening of Selected builds
+
+- Photographer: shraga kopstein on Unsplash
+- Photo page: <https://unsplash.com/photos/a-large-structure-with-many-fans-QiJATMFWIPY>
+- Licence: free to use under the Unsplash License
+- Files: `dishes-*`
+- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
+
+## The hackathon card
+
+- Photographer: Jeffrey Clayton on Unsplash
+- Photo page: <https://unsplash.com/photos/the-capitol-building-is-reflected-in-the-water-nTxx2CEItO4>
+- Licence: free to use under the Unsplash License
+- Files: `capitol-*`
+- Edits: resized to 2560, 1600 px wide; cropped for phone screens.
+
+## The CV page's banner (shown almost in black and white)
+
+- Photographer: fish shoto on Unsplash
+- Photo page: <https://unsplash.com/photos/a-mountain-covered-in-fog-and-steam-9wDgPpuGxfM>
+- Licence: free to use under the Unsplash License
+- Files: `cv-pillars-*`
+- Edits: resized to 3840, 2560, 1600 px wide; cropped for phone screens.
+
+## Behind the research map
+
+- Photographer: Shot by Cerqueira on Unsplash
+- Photo page: <https://unsplash.com/photos/galaxy-0o_GEzyargo>
+- Licence: free to use under the Unsplash License
+- Files: `sky-core-*`
+- Edits: resized to 3840, 2560, 1920, 1600 px wide.

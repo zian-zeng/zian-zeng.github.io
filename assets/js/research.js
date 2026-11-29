@@ -767,10 +767,18 @@
   /* a reload or a history step restores the visitor's own scroll position instead; focus stays where the browser puts it */
   const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   if (location.hash === '#research-map' && !(nav && nav.type && nav.type !== 'navigate')) {
-    const onLoad = () => setTimeout(() => {
+    /* Web fonts that swap in after load shift the layout, and the browser then re-applies the #research-map
+       fragment, which clears focus (the band itself is not focusable). So the heading is focused only once the
+       fonts have settled (or after 2s at most), one frame after their re-layout. */
+    const settled = () => new Promise(done => {
+      const t = setTimeout(done, 2000);
+      const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      ready.then(() => requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)), () => { clearTimeout(t); done(); });
+    });
+    const onLoad = () => settled().then(() => {
       const active = document.activeElement;
       if (location.hash === '#research-map' && (!active || active === document.body)) land(true);
-    }, 0);
+    });
     if (document.readyState === 'complete') onLoad();
     else window.addEventListener('load', onLoad, { once: true });
   }

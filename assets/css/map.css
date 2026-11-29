@@ -1,0 +1,1136 @@
+@charset "UTF-8";
+/* The research map (star chart) and its night band, carried over byte for byte from research.css so the map keeps
+   working inside the new design. Tokens it reads (--lime, --paper, --sans, --serif, --shell) come from site.css. */
+/* Research map (star chart) */
+/* Research map: "Star chart" (final). Everything is scoped under .rm-atlas; tiers follow the map's own width. */
+.rm-atlas {
+  --rm-act: #cfe6a6;
+  --rm-recover: #a3dbc5;
+  --rm-evaluate: #e9d09e;
+  --rm-hue: var(--rm-act);
+  --rm-ink: #eff3e6;
+  --rm-ink-2: #c6d3c5;
+  --rm-mute: #9db0a2;
+  --rm-lime: #cee5a7;
+  --rm-halo: #0c2c24;
+  --rm-label: 15px;
+  --rm-svg-text: 27px;
+  container-type: inline-size;
+  margin-top: 12px;
+  color: var(--rm-ink);
+  font-family: var(--sans);
+}
+.rm-atlas svg { max-width: none; }
+.rm-atlas p { margin: 0; }
+.rm-atlas[data-phase="recover"] { --rm-hue: var(--rm-recover); }
+.rm-atlas[data-phase="evaluate"] { --rm-hue: var(--rm-evaluate); }
+.rm-atlas :is(.rm-c--act, .rm-paper--act, .rm-tab--act, .rm-rows__group--act, .rm-key__group--act, .rm-lens__item--act, .rm-engrave--act) { --rm-hue: var(--rm-act); }
+.rm-atlas :is(.rm-c--recover, .rm-paper--recover, .rm-tab--recover, .rm-rows__group--recover, .rm-key__group--recover, .rm-lens__item--recover, .rm-engrave--recover) { --rm-hue: var(--rm-recover); }
+.rm-atlas :is(.rm-c--evaluate, .rm-paper--evaluate, .rm-tab--evaluate, .rm-rows__group--evaluate, .rm-key__group--evaluate, .rm-lens__item--evaluate, .rm-engrave--evaluate) { --rm-hue: var(--rm-evaluate); }
+
+/* The selected constellation is "on"; a hovered one is "peeked". */
+.rm-atlas[data-phase="act"] :is(.rm-c--act, .rm-paper--act, .rm-tab--act, .rm-rows__group--act, .rm-engrave--act),
+.rm-atlas[data-phase="recover"] :is(.rm-c--recover, .rm-paper--recover, .rm-tab--recover, .rm-rows__group--recover, .rm-engrave--recover),
+.rm-atlas[data-phase="evaluate"] :is(.rm-c--evaluate, .rm-paper--evaluate, .rm-tab--evaluate, .rm-rows__group--evaluate, .rm-engrave--evaluate) { --rm-on: 1; }
+.rm-atlas[data-rm-preview="act"] :is(.rm-c--act, .rm-paper--act, .rm-tab--act, .rm-engrave--act),
+.rm-atlas[data-rm-preview="recover"] :is(.rm-c--recover, .rm-paper--recover, .rm-tab--recover, .rm-engrave--recover),
+.rm-atlas[data-rm-preview="evaluate"] :is(.rm-c--evaluate, .rm-paper--evaluate, .rm-tab--evaluate, .rm-engrave--evaluate) { --rm-peek: 1; }
+
+/* ------------------------------------------------------------------ frame: one grid, areas move per tier */
+.rm-atlas .rm-frame {
+  --rm-side: clamp(180px, 20cqw, 250px);
+  --rm-panel: clamp(300px, 31cqw, 380px);
+  --rm-sky: min(520px, calc(100cqw - var(--rm-side) - var(--rm-panel) - 40px));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--rm-side) minmax(0, 1fr) var(--rm-panel);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head chart panel"
+    "lens chart panel"
+    "more chart panel";
+  border: 1px solid #284638;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 52% 80% at 44% 50%, #0f3329 0%, #0f332900 72%),
+    linear-gradient(165deg, #0c2820 0%, #081d18 100%);
+  box-shadow: 0 30px 60px -46px #06231bcc;
+}
+.rm-atlas .rm-frame::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid #cee5a714;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 0;
+}
+.rm-atlas .rm-head { grid-area: head; position: relative; z-index: 3; padding: 28px 10px 0 30px; }
+.rm-atlas .rm-chart { grid-area: chart; }
+.rm-atlas .rm-lens { grid-area: lens; }
+.rm-atlas .rm-panel { grid-area: panel; }
+
+.rm-atlas .rm-head__title {
+  white-space: nowrap;
+  font: italic 17px/1.3 var(--serif);
+  color: var(--rm-ink-2);
+  letter-spacing: .01em;
+}
+.rm-atlas .rm-head__meta {
+  white-space: nowrap;
+  margin-top: 6px;
+  font: 13px/1.45 var(--sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--rm-mute);
+}
+
+/* ------------------------------------------------------------------ chart column */
+.rm-atlas .rm-chart {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  padding: 14px 0;
+}
+
+/* ------------------------------------------------------------------ sky */
+.rm-atlas .rm-sky {
+  position: relative;
+  width: var(--rm-sky);
+  aspect-ratio: 1;
+}
+.rm-atlas .rm-disc,
+.rm-atlas .rm-fig,
+.rm-atlas .rm-depth,
+.rm-atlas .rm-depth > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rm-atlas .rm-disc { overflow: visible; }
+.rm-atlas .rm-depth { pointer-events: none; transition: translate 1.2s cubic-bezier(.16, .84, .3, 1); }
+.rm-atlas .rm-dots { fill: none; stroke: #eef4e2; stroke-linecap: round; }
+.rm-atlas .rm-dots--a { stroke-width: 2.6; stroke-opacity: .3; }
+.rm-atlas .rm-dots--b { stroke-width: 3.5; stroke-opacity: .44; }
+.rm-atlas .rm-dots--c { stroke-width: 4.4; stroke-opacity: .58; }
+.rm-atlas .rm-dots--d { stroke-width: 5.6; stroke-opacity: .7; }
+
+/* twinkles: a handful of composited HTML dots (opacity + transform only) */
+.rm-atlas .rm-tw {
+  position: absolute;
+  left: calc(var(--rm-x) * 1%);
+  top: calc(var(--rm-y) * 1%);
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #f6faee;
+  box-shadow: 0 0 5px 1px #e9f4d466;
+  opacity: .45;
+}
+.rm-atlas.rm-live .rm-tw { animation: rm-twinkle var(--rm-d, 5s) ease-in-out var(--rm-o, 0s) infinite; }
+.rm-atlas .rm-tw--big { width: 4px; height: 4px; margin: -2px 0 0 -2px; box-shadow: 0 0 8px 2px #e9f4d455; }
+@keyframes rm-twinkle {
+  0%, 100% { opacity: .16; transform: scale(.6); }
+  45% { opacity: 1; transform: scale(1.15); }
+  62% { opacity: .62; transform: scale(.92); }
+}
+
+/* figure svg: rims, the pole circle, the engraved questions, the episode ring and the constellations */
+.rm-atlas .rm-fig { overflow: visible; }
+.rm-atlas .rm-rim { fill: none; stroke: #cee5a7; }
+.rm-atlas .rm-rim__out { stroke-opacity: .4; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rm-atlas .rm-rim__in { stroke-opacity: .2; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rm-atlas .rm-rim__pole { stroke-opacity: .16; stroke-width: 1.2; stroke-dasharray: 1 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* the edges of the three click sectors, where one question's region of sky hands over to the next */
+.rm-atlas .rm-rim__tick { stroke-opacity: .5; stroke-width: 1.8; stroke-dasharray: 0 3.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* Each sector's rim is engraved with its question (the kicker where the sky is too small for it). At rest it is
+   the quietest text in the sky but still >= 4.5:1 over the plate glow; the selected one takes its full tint. */
+.rm-atlas .rm-engrave {
+  fill: var(--rm-hue);
+  font: italic var(--rm-eng, var(--rm-svg-text)) var(--serif);
+  letter-spacing: .04em;
+  text-anchor: middle;
+  opacity: calc(var(--rm-eng-o, .75) + var(--rm-on, 0) * (1 - var(--rm-eng-o, .75)) + var(--rm-peek, 0) * .1);
+  transition: opacity .5s ease;
+}
+/* resting strength per tint, levelled so all three sit just under the pole star's subtitle in brightness */
+.rm-atlas .rm-engrave--recover { --rm-eng-o: .82; }
+.rm-atlas .rm-engrave--evaluate { --rm-eng-o: .78; }
+.rm-atlas .rm-engrave--k { display: none; letter-spacing: .07em; }
+/* script.js tightens the questions' tracking (to 0 at most) before it gives up on them for the kickers */
+.rm-atlas .rm-engrave--q { letter-spacing: var(--rm-eng-ls, .04em); }
+/* the chosen question catches the light: a bright copy of its engraving, seen only under a soft spot that script.js
+   runs along the arc once (a one-off selection transition, hidden otherwise) */
+.rm-atlas .rm-engrave.rm-shine { fill: #fbfdf3; opacity: 1; transition: none; }
+.rm-atlas .rm-engraving .rm-shine:not(.is-on) { display: none; }
+.rm-atlas .rm-shine__spot { transform-box: view-box; transform-origin: 500px 500px; }
+.rm-atlas.rm-eng-off .rm-engraving { display: none; }
+.rm-atlas .rm-ring__arc {
+  fill: none;
+  stroke: #cee5a7;
+  stroke-opacity: .5;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* direction at rest: lime arrowheads at every arc end, chevrons halfway along the side arcs, a start mark at 01 */
+.rm-atlas .rm-ring__head { fill: #cee5a7; }
+.rm-atlas .rm-ring__chev { fill: #cee5a7; fill-opacity: .9; }
+/* the start mark: a short lime bar across the ring where the episode leaves 01 (marker units: 2.6 of 20) */
+.rm-atlas .rm-ring__start { fill: none; stroke: #cee5a7; stroke-width: 2.6; stroke-linecap: round; }
+.rm-atlas .rm-ring__reveal { fill: none; stroke: #fff; stroke-width: 56; stroke-linecap: round; stroke-dasharray: 1 2; }
+.rm-atlas .rm-ring__caption {
+  fill: #d6e8bb;
+  font: italic var(--rm-cap, var(--rm-svg-text)) var(--serif);
+  letter-spacing: .03em;
+  text-anchor: middle;
+}
+/* script.js sizes the curved caption to about 14px and checks that it fits its arc; if not, the straight note
+   under the sky carries it instead (the CSS defaults below are the no-JS fallback). */
+.rm-atlas.rm-cap-line .rm-ring__caption { display: none; }
+.rm-atlas.rm-cap-line .rm-loopnote { display: block; }
+.rm-atlas.rm-cap-curve .rm-ring__caption { display: inline; }
+.rm-atlas.rm-cap-curve .rm-loopnote { display: none; }
+
+/* constellations */
+.rm-atlas .rm-hit { fill: transparent; cursor: pointer; }
+.rm-atlas .rm-art { pointer-events: none; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.rm-atlas .rm-wash { opacity: calc(var(--rm-on, 0) * 1 + var(--rm-peek, 0) * .8); transition: opacity .7s ease; }
+/* the engraved figure: fletching, the hook's eye and point, the balance's pans and foot */
+.rm-atlas .rm-figure {
+  fill: none;
+  stroke: var(--rm-hue);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: calc(.34 + var(--rm-on, 0) * .4 + var(--rm-peek, 0) * .26);
+  transition: opacity .5s ease;
+}
+.rm-atlas .rm-lines path {
+  fill: none;
+  stroke: var(--rm-hue);
+  stroke-opacity: calc(.55 + var(--rm-peek, 0) * .45);
+  stroke-width: calc(1.7px + var(--rm-peek, 0) * .5px);
+  stroke-linecap: round;
+  stroke-dasharray: 0 5;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity .3s ease;
+}
+/* only the drawn trace (selected or previewed) carries a glow filter */
+.rm-atlas[data-phase="act"] .rm-c--act .rm-trace,
+.rm-atlas[data-phase="recover"] .rm-c--recover .rm-trace,
+.rm-atlas[data-phase="evaluate"] .rm-c--evaluate .rm-trace { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rm-hue) 55%, transparent)); }
+.rm-atlas .rm-trace path {
+  fill: none;
+  stroke: var(--rm-hue);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - max(var(--rm-on, 0), var(--rm-peek, 0)));
+  opacity: calc(var(--rm-on, 0) * .92 + var(--rm-peek, 0) * .4);
+  transition: stroke-dashoffset .4s ease, opacity .35s ease;
+}
+.rm-atlas .rm-helpers circle {
+  fill: var(--rm-hue);
+  opacity: calc(.5 + var(--rm-on, 0) * .45 + var(--rm-peek, 0) * .4);
+  transition: opacity .5s ease;
+}
+/* selection: each segment draws in 500ms after 60 + 70i ms (gen-markup.cjs derives each star's --rm-reach from it) */
+.rm-atlas[data-phase="act"] .rm-c--act .rm-trace path,
+.rm-atlas[data-phase="recover"] .rm-c--recover .rm-trace path,
+.rm-atlas[data-phase="evaluate"] .rm-c--evaluate .rm-trace path {
+  transition: stroke-dashoffset .5s cubic-bezier(.55, 0, .25, 1) calc(var(--rm-i, 0) * 70ms + 60ms), opacity .2s ease calc(var(--rm-i, 0) * 70ms + 60ms);
+}
+
+/* the comet: one 0x0 HTML layer at the pole, rotated on the compositor, travels the ring clockwise and passes
+   behind each name's plate */
+.rm-atlas .rm-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform: rotate(45deg);
+  transition: opacity .8s ease;
+}
+.rm-atlas:not(.rm-live) .rm-orbit { opacity: 0; }
+.rm-atlas.rm-live .rm-orbit { animation: rm-orbit 46s linear infinite; }
+@keyframes rm-orbit { from { transform: rotate(45deg); } to { transform: rotate(405deg); } }
+.rm-atlas .rm-orbit > svg {
+  position: absolute;
+  left: calc(var(--rm-sky) * var(--rm-cx));
+  top: calc(var(--rm-sky) * var(--rm-cy));
+  width: calc(var(--rm-sky) * var(--rm-cw));
+  height: calc(var(--rm-sky) * var(--rm-ch));
+  overflow: visible;
+}
+/* opening the map: the ring draws itself 01 -> 02 -> 03, then the comet sets off from Act (script.js) */
+.rm-atlas.rm-intro .rm-orbit { opacity: 0; animation: none; transition: none; }
+.rm-atlas.rm-intro .rm-tab__glow { animation: none; }
+
+/* pole star */
+.rm-atlas .rm-pole {
+  --rm-pole: clamp(42px, calc(var(--rm-sky) * .104), 56px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+.rm-atlas .rm-pole__glow {
+  position: absolute;
+  width: calc(var(--rm-pole) * 2.6);
+  height: calc(var(--rm-pole) * 2.6);
+  margin: calc(var(--rm-pole) * -1.3) 0 0 calc(var(--rm-pole) * -1.3);
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2f8e2a0 0%, #cee5a736 12%, #cee5a710 31%, #cee5a700 56%);
+  pointer-events: none;
+}
+.rm-atlas.rm-live .rm-pole__glow { animation: rm-breathe 5.2s ease-in-out infinite alternate; }
+@keyframes rm-breathe { from { opacity: .7; transform: scale(.92); } to { opacity: 1; transform: scale(1.06); } }
+.rm-atlas .rm-pole__star {
+  position: absolute;
+  width: var(--rm-pole);
+  height: var(--rm-pole);
+  margin: calc(var(--rm-pole) / -2) 0 0 calc(var(--rm-pole) / -2);
+  fill: #f6f9ee;
+  filter: drop-shadow(0 0 5px #e7f5c9aa);
+  pointer-events: none;
+}
+/* the pole star's name and subtitle read as the tagline: "Reliable agents, / from action to evidence." */
+.rm-atlas .rm-pole__label {
+  position: absolute;
+  top: calc(var(--rm-pole) / 2 + 3px);
+  left: 0;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  white-space: nowrap;
+  text-align: center;
+  text-shadow: 0 0 4px var(--rm-halo), 0 0 12px var(--rm-halo);
+}
+.rm-atlas .rm-pole__name { font: 22px/1.2 var(--serif); color: var(--rm-ink); letter-spacing: .005em; }
+.rm-atlas .rm-pole__tag { font: italic 14px/1.4 var(--serif); color: #a7b9ab; }
+
+/* constellation names = the three tabs, sitting on the episode ring */
+.rm-atlas .rm-tabs { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.rm-atlas .rm-tab {
+  position: absolute;
+  left: calc(var(--rm-x) * 1%);
+  top: calc(var(--rm-y) * 1%);
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 9px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--rm-ink-2);
+  font-family: var(--serif);
+  line-height: 1.2;
+  cursor: pointer;
+  pointer-events: auto;
+  text-shadow: 0 0 4px var(--rm-halo), 0 0 10px var(--rm-halo), 0 0 16px var(--rm-halo);
+  transition: color .35s ease;
+}
+.rm-atlas .rm-tab__num { font: italic 15px/1.2 var(--serif); color: var(--rm-hue); }
+/* a soft dark plate behind each name (an atlas label knock-out): the comet passes behind it, the name stays legible */
+.rm-atlas .rm-tab__plate {
+  position: absolute;
+  inset: -3px -8px;
+  z-index: -2;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #0b2a22f5 0%, #0b2a22eb 62%, #0b2a2200 100%);
+  pointer-events: none;
+}
+/* As the comet passes behind a station its name glows once: same 46s period, phase from the station angle. */
+.rm-atlas .rm-tab__glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 120px;
+  height: 84px;
+  margin: -42px 0 0 -60px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rm-hue) 19%, transparent), color-mix(in srgb, var(--rm-hue) 6%, transparent) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.rm-atlas.rm-live .rm-tab__glow {
+  animation: rm-station 46s linear infinite;
+  animation-delay: calc((var(--rm-a, 45) - 45) / 360 * 46s - 46s);
+}
+@keyframes rm-station {
+  0% { opacity: .95; transform: scale(1); }
+  5% { opacity: 0; transform: scale(1.25); }
+  95% { opacity: 0; transform: scale(.7); }
+  100% { opacity: .95; transform: scale(1); }
+}
+.rm-atlas .rm-tab__name {
+  font-size: 15px;
+  letter-spacing: .24em;
+  margin-right: -.24em;
+  text-transform: uppercase;
+}
+.rm-atlas .rm-tab::after {
+  content: "";
+  width: 62px;
+  height: 7px;
+  margin-top: 2px;
+  background: linear-gradient(90deg, transparent, var(--rm-hue) 30%, transparent 43% 57%, var(--rm-hue) 70%, transparent) center / 100% 1.5px no-repeat;
+  opacity: calc(var(--rm-on, 0) * 1 + var(--rm-peek, 0) * .5);
+  scale: calc(.3 + var(--rm-on, 0) * .7 + var(--rm-peek, 0) * .3) 1;
+  transition: opacity .4s ease, scale .55s cubic-bezier(.2, .8, .2, 1);
+}
+.rm-atlas .rm-tab::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: var(--rm-hue);
+  rotate: 45deg;
+  opacity: calc(var(--rm-on, 0) * 1 + var(--rm-peek, 0) * .5);
+  scale: calc(.2 + var(--rm-on, 0) * .8 + var(--rm-peek, 0) * .4);
+  transition: opacity .4s ease, scale .55s cubic-bezier(.2, .8, .2, 1);
+}
+.rm-atlas .rm-tab:hover,
+.rm-atlas .rm-tab[aria-selected="true"],
+.rm-atlas[data-rm-preview="act"] .rm-tab--act,
+.rm-atlas[data-rm-preview="recover"] .rm-tab--recover,
+.rm-atlas[data-rm-preview="evaluate"] .rm-tab--evaluate { color: var(--rm-ink); }
+.rm-atlas .rm-tab:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 1px; }
+
+/* paper stars (pointer targets; the keyboard reaches the same papers through the panel rows) */
+.rm-atlas .rm-paper {
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--rm-x) * 1%);
+  top: calc(var(--rm-y) * 1%);
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  color: var(--rm-ink);
+  text-decoration: none;
+  outline: none;
+}
+.rm-atlas .rm-paper:nth-of-type(even) { --rm-gd: -1.7s; }
+.rm-atlas .rm-paper__star {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--rm-hue);
+  opacity: calc(.68 + var(--rm-on, 0) * .32 + var(--rm-peek, 0) * .32);
+  scale: calc(.8 + var(--rm-on, 0) * .2 + var(--rm-peek, 0) * .1);
+  transition: opacity .5s ease, scale .5s cubic-bezier(.2, .8, .2, 1), rotate .5s cubic-bezier(.2, .8, .2, 1);
+}
+.rm-atlas .rm-paper__star svg {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rm-hue) 75%, transparent));
+}
+.rm-atlas .rm-paper__glow,
+.rm-atlas .rm-paper__visit,
+.rm-atlas .rm-paper__flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.rm-atlas .rm-paper__glow {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rm-hue) 55%, transparent) 0%, color-mix(in srgb, var(--rm-hue) 14%, transparent) 38%, transparent 70%);
+}
+/* a one-shot burst when the selection trace reaches the star (Web Animations, script.js) */
+.rm-atlas .rm-paper__flash {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  background: radial-gradient(circle, #fbfdf3 0%, color-mix(in srgb, var(--rm-hue) 75%, transparent) 16%, color-mix(in srgb, var(--rm-hue) 18%, transparent) 40%, transparent 66%);
+}
+.rm-atlas[data-phase="act"] .rm-paper--act .rm-paper__glow,
+.rm-atlas[data-phase="recover"] .rm-paper--recover .rm-paper__glow,
+.rm-atlas[data-phase="evaluate"] .rm-paper--evaluate .rm-paper__glow { opacity: .6; }
+.rm-atlas.rm-live[data-phase="act"] .rm-paper--act .rm-paper__glow,
+.rm-atlas.rm-live[data-phase="recover"] .rm-paper--recover .rm-paper__glow,
+.rm-atlas.rm-live[data-phase="evaluate"] .rm-paper--evaluate .rm-paper__glow {
+  animation: rm-glint 3.4s ease-in-out var(--rm-gd, 0s) infinite alternate;
+}
+@keyframes rm-glint { from { opacity: .35; transform: scale(.75); } to { opacity: .95; transform: scale(1.12); } }
+/* The comet visits each question's papers: as it passes a constellation's name, that constellation's two stars glint
+   once, so the idle motion retells 01 -> 02 -> 03 through the papers themselves. Same 46s period and phase rule as
+   the station glows (gen-markup.cjs sets --rm-a, the station angle, and --rm-vo, 0.4s for the second star); the glow
+   fades out before it reaches the star's label. */
+.rm-atlas .rm-paper__visit {
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  background: radial-gradient(circle, #f7fbec 0%, color-mix(in srgb, var(--rm-hue) 62%, transparent) 13%, color-mix(in srgb, var(--rm-hue) 16%, transparent) 36%, transparent 62%);
+}
+.rm-atlas.rm-live .rm-paper__visit {
+  animation: rm-visit 46s linear infinite;
+  animation-delay: calc((var(--rm-a, 45) - 45) / 360 * 46s - 46s + var(--rm-vo, 0s));
+}
+.rm-atlas.rm-intro .rm-paper__visit { animation: none; }
+@keyframes rm-visit {
+  0% { opacity: .9; transform: scale(1); }
+  2.6% { opacity: 0; transform: scale(1.4); }
+  98.4% { opacity: 0; transform: scale(.4); }
+  100% { opacity: .9; transform: scale(1); }
+}
+.rm-atlas .rm-paper:is(:hover, :focus-visible) .rm-paper__star,
+.rm-atlas .rm-paper.is-lit .rm-paper__star { rotate: 45deg; scale: 1.28; opacity: 1; }
+.rm-atlas .rm-paper__star::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--rm-hue);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.rm-atlas .rm-paper:is(:hover, :focus-visible) .rm-paper__star::after,
+.rm-atlas .rm-paper.is-lit .rm-paper__star::after { animation: rm-ping .9s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes rm-ping { from { opacity: .85; transform: scale(.45); } to { opacity: 0; transform: scale(2.1); } }
+
+.rm-atlas .rm-paper__label {
+  position: absolute;
+  top: 50%;
+  width: max-content;
+  font: var(--rm-label)/1.25 var(--sans);
+  color: var(--rm-ink-2);
+  white-space: nowrap;
+  text-shadow: 0 0 2px var(--rm-halo), 0 0 4px var(--rm-halo), 0 0 8px var(--rm-halo), 0 0 14px var(--rm-halo);
+  transition: color .45s ease;
+}
+/* a newly selected pair brightens as the trace arrives at each star */
+.rm-atlas[data-phase="act"] .rm-paper--act .rm-paper__label,
+.rm-atlas[data-phase="recover"] .rm-paper--recover .rm-paper__label,
+.rm-atlas[data-phase="evaluate"] .rm-paper--evaluate .rm-paper__label { color: var(--rm-ink); transition-delay: var(--rm-reach, 0s); }
+.rm-atlas[data-rm-preview="act"] .rm-paper--act .rm-paper__label,
+.rm-atlas[data-rm-preview="recover"] .rm-paper--recover .rm-paper__label,
+.rm-atlas[data-rm-preview="evaluate"] .rm-paper--evaluate .rm-paper__label,
+.rm-atlas .rm-paper:is(:hover, :focus-visible) .rm-paper__label { color: var(--rm-ink); transition-delay: 0s; }
+.rm-atlas .rm-paper:is(:hover, :focus-visible) .rm-paper__label,
+.rm-atlas .rm-paper.is-lit .rm-paper__label { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rm-hue) 75%, transparent); text-underline-offset: 3px; }
+.rm-atlas .rm-paper:focus-visible .rm-paper__star { outline: 2px solid var(--rm-lime); outline-offset: -1px; border-radius: 50%; }
+.rm-atlas .rm-paper:focus-visible .rm-paper__label { outline: 2px solid var(--rm-lime); outline-offset: 3px; border-radius: 2px; }
+.rm-atlas .rm-paper[data-rm-side="r"] .rm-paper__label { left: calc(100% + 3px); translate: 0 -50%; }
+.rm-atlas .rm-paper[data-rm-side="l"] .rm-paper__label { right: calc(100% + 3px); translate: 0 -50%; text-align: right; }
+.rm-atlas .rm-paper[data-rm-side="b"] .rm-paper__label { top: calc(100% + 1px); left: 50%; translate: -50% 0; text-align: center; }
+.rm-atlas .rm-paper[data-rm-side="t"] .rm-paper__label { top: auto; bottom: calc(100% + 1px); left: 50%; translate: -50% 0; text-align: center; }
+
+.rm-atlas .rm-loopnote {
+  display: none;
+  margin-top: 5px;
+  font: italic 14px/1.4 var(--serif);
+  color: #d6e8bb;
+  letter-spacing: .03em;
+  text-align: center;
+}
+.rm-atlas .rm-loopnote__mark { font-style: normal; color: var(--rm-lime); }
+
+/* ------------------------------------------------------------------ the lens: a reserved slot for full titles */
+.rm-atlas .rm-lens {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-self: start;
+  padding: 30px 14px 0 30px;
+}
+.rm-atlas .rm-lens__item {
+  grid-area: 1 / 1;
+  align-self: start;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .18s ease, visibility 0s linear .18s;
+}
+.rm-atlas:not([data-rm-show]) .rm-lens__idle,
+.rm-atlas[data-rm-show="calladmit"] [data-rm-for="calladmit"],
+.rm-atlas[data-rm-show="roleflow"] [data-rm-for="roleflow"],
+.rm-atlas[data-rm-show="restoration"] [data-rm-for="restoration"],
+.rm-atlas[data-rm-show="feedback"] [data-rm-for="feedback"],
+.rm-atlas[data-rm-show="effecttwin"] [data-rm-for="effecttwin"],
+.rm-atlas[data-rm-show="verifier"] [data-rm-for="verifier"],
+.rm-atlas[data-rm-show="modegraph"] [data-rm-for="modegraph"],
+.rm-atlas[data-rm-show="coq"] [data-rm-for="coq"],
+.rm-atlas[data-rm-show="aslkg"] [data-rm-for="aslkg"],
+.rm-atlas[data-rm-show="vidura"] [data-rm-for="vidura"] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity .22s ease .04s, visibility 0s linear 0s;
+}
+.rm-atlas .rm-lens__idle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 9px;
+  row-gap: 12px;
+  font: italic 15px/1.5 var(--serif);
+  color: var(--rm-mute);
+  text-wrap: balance;
+}
+.rm-atlas .rm-lens__key svg { display: inline-block; width: 12px; height: 12px; fill: var(--rm-ink-2); translate: 0 2px; }
+/* a one-line legend for the ring, in the ring's own dashed style */
+.rm-atlas .rm-lens__key--ring svg { width: 14px; height: 13px; fill: none; stroke: var(--rm-lime); stroke-width: 1.4; stroke-linecap: round; opacity: .85; translate: -1px 3px; }
+.rm-atlas .rm-lens__key--ring .rm-lens__arrowhead { fill: var(--rm-lime); stroke: none; }
+.rm-atlas .rm-lens__meta {
+  display: block;
+  font: 600 13px/1.45 var(--sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--rm-hue);
+}
+/* side column: topic, then status, then the full title */
+.rm-atlas .rm-lens__status { display: block; margin-top: 1px; font: italic 14px/1.4 var(--serif); letter-spacing: 0; text-transform: none; color: var(--rm-mute); }
+.rm-atlas .rm-lens__dot { display: none; color: var(--rm-mute); }
+.rm-atlas .rm-lens__title {
+  display: block;
+  margin-top: 6px;
+  font: 15px/1.45 var(--serif);
+  color: var(--rm-ink);
+}
+@media (hover: none) {
+  .rm-atlas .rm-lens__hint { display: none; }
+}
+
+/* pause / play (WCAG 2.2.2): a quiet button in the chart's top-right corner on every tier, never part of the
+   tablist. In the DOM it follows the sky and precedes the panel, so the keyboard meets it where it is drawn. */
+.rm-atlas .rm-pause {
+  grid-area: chart;
+  position: relative;
+  z-index: 5;
+  align-self: start;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 14px 14px 0 0;
+  padding: 0;
+  border: 1px solid #cee5a733;
+  border-radius: 50%;
+  background: #0b231d;
+  color: var(--rm-mute);
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease;
+}
+.rm-atlas .rm-pause[hidden] { display: none; }
+.rm-atlas .rm-pause:hover { color: var(--rm-ink); border-color: #cee5a780; }
+.rm-atlas .rm-pause:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 2px; }
+.rm-atlas .rm-pause svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rm-atlas .rm-pause__play { display: none; fill: currentColor; stroke-width: 1.2; }
+.rm-atlas.rm-hold .rm-pause__bars { display: none; }
+.rm-atlas.rm-hold .rm-pause__play { display: inline; }
+
+/* ------------------------------------------------------------------ panel */
+.rm-atlas .rm-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 30px 38px 30px 34px;
+  border-left: 1px solid #cee5a71a;
+}
+.rm-atlas .rm-panel:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: -12px; }
+.rm-atlas .rm-kicker {
+  font: 600 13px/1.4 var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--rm-hue);
+  transition: color .5s ease;
+}
+.rm-atlas .rm-question {
+  margin-top: 11px;
+  font: 32px/1.12 var(--serif);
+  letter-spacing: -.012em;
+  color: var(--rm-ink);
+  text-wrap: balance;
+}
+.rm-atlas .rm-detail {
+  margin-top: 11px;
+  font: 16px/1.55 var(--sans);
+  color: var(--rm-ink-2);
+}
+/* each contract node shares its cell with invisible copies of all three wordings (gen-markup.cjs) */
+.rm-atlas .rm-stack { display: grid; }
+.rm-atlas .rm-stack > * { grid-area: 1 / 1; }
+/* a kicker shorter than the tallest one hugs its question (the spare line sits above it, at the panel's top) */
+.rm-atlas .rm-kicker-stack > .rm-kicker { align-self: end; }
+.rm-atlas .rm-ghost { visibility: hidden; pointer-events: none; user-select: none; }
+/* One height on every tab, with a tight panel: the live panel shares a grid cell with three invisible sizers (one
+   complete panel per question, gen-markup.cjs), so the cell is as tall as the tallest panel. The live panel shows
+   only the selected rows and key set, its link right under its rows; spare space collects at its end. */
+.rm-atlas .rm-panel__body { display: grid; }
+.rm-atlas :is(.rm-panel__live, .rm-sizer) { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
+.rm-atlas .rm-sizer { visibility: hidden; pointer-events: none; user-select: none; }
+/* invisible copies never animate (a tab switch would otherwise run colour transitions on every hidden kicker) */
+.rm-atlas .rm-panel :is(.rm-ghost, .rm-sizer, .rm-sizer *) { transition: none; }
+.rm-atlas .rm-panel__live :is(.rm-rows__group, .rm-key__set) { display: none; }
+.rm-atlas[data-phase="act"] .rm-panel__live :is(.rm-rows__group--act, .rm-key__set--act),
+.rm-atlas[data-phase="recover"] .rm-panel__live :is(.rm-rows__group--recover, .rm-key__set--recover),
+.rm-atlas[data-phase="evaluate"] .rm-panel__live :is(.rm-rows__group--evaluate, .rm-key__set--evaluate) { display: block; }
+
+/* rows: the selected question's two papers (topic, then the full title) */
+.rm-atlas .rm-rows { margin-top: 16px; }
+.rm-atlas .rm-rows__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #cee5a71f;
+}
+.rm-atlas .rm-rows__group li { border-bottom: 1px solid #cee5a71f; }
+.rm-atlas .rm-entry {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 9px 0 10px;
+  color: var(--rm-ink);
+  text-decoration: none;
+}
+.rm-atlas .rm-entry__star { grid-row: 1 / span 2; padding-top: 3px; color: var(--rm-hue); }
+.rm-atlas .rm-entry__star svg { display: block; width: 14px; height: 14px; fill: currentColor; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rm-hue) 60%, transparent)); }
+.rm-atlas .rm-entry__topic {
+  font: 600 13px/1.4 var(--sans);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--rm-hue);
+}
+.rm-atlas .rm-entry__title { margin-top: 1px; font: 15px/1.42 var(--sans); color: var(--rm-mute); }
+.rm-atlas .rm-entry__name { color: var(--rm-ink); font-weight: 600; }
+.rm-atlas .rm-entry:hover .rm-entry__name { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rm-hue) 75%, transparent); text-underline-offset: 3px; }
+.rm-atlas .rm-entry:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 2px; border-radius: 2px; }
+
+.rm-atlas .rm-explore {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #cee5a766;
+  font: 600 16px/1.4 var(--sans);
+  color: var(--rm-lime);
+  text-decoration: none;
+  transition: border-color .25s ease, gap .25s ease;
+}
+.rm-atlas .rm-explore:hover { border-color: var(--rm-lime); gap: 16px; }
+.rm-atlas .rm-explore:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 4px; }
+.rm-atlas .rm-foot { display: none; margin-top: 8px; font: italic 14px/1.35 var(--serif); color: var(--rm-mute); }
+
+/* key (label-free skies only): after the selected question's link, the other two questions' papers as compact
+   name chips under a hairline, grouped by step, set at the panel's end (spare space becomes the section break) */
+.rm-atlas .rm-key { display: none; margin-top: auto; padding-top: 8px; }
+/* each group is one flowing line: "02 RECOVER  ✦ name  ✦ name", wrapping only where it must */
+.rm-atlas .rm-key__group { padding: 2px 0 0; border-top: 1px solid #cee5a724; font: 14px/1.45 var(--sans); }
+.rm-atlas .rm-key__head {
+  display: inline-block;
+  vertical-align: top;
+  margin-right: 11px;
+  padding: 2px 0;
+  font: 14px/1.45 var(--serif);
+  color: var(--rm-mute);
+}
+.rm-atlas .rm-key__num { font-style: italic; color: var(--rm-hue); }
+.rm-atlas .rm-key__name { letter-spacing: .16em; text-transform: uppercase; }
+.rm-atlas .rm-key__list { display: inline; margin: 0; padding: 0; list-style: none; }
+.rm-atlas .rm-key__list li { display: inline-block; vertical-align: top; max-width: 100%; margin-right: 12px; }
+.rm-atlas .rm-key__list li:last-child { margin-right: 0; }
+.rm-atlas .rm-chip {
+  display: block;
+  padding: 2px 0;
+  color: var(--rm-ink-2);
+  text-decoration: none;
+}
+.rm-atlas .rm-chip__star { display: inline-block; margin-right: 6px; color: var(--rm-hue); opacity: .85; }
+.rm-atlas .rm-chip__star svg { display: inline; width: 11px; height: 11px; fill: currentColor; }
+.rm-atlas .rm-chip:hover { color: var(--rm-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rm-hue) 75%, transparent); text-underline-offset: 3px; }
+.rm-atlas .rm-chip:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 1px; border-radius: 2px; }
+
+/* earlier publications: a marginal "see also" note in the wide layout's side column, for the selected question */
+.rm-atlas .rm-earlier { display: none; grid-area: more; position: relative; z-index: 2; margin: 0 14px 26px 30px; padding-top: 10px; border-top: 1px solid #cee5a71a; font: 15px/1.5 var(--sans); color: var(--rm-mute); }
+.rm-atlas[data-phase="act"] .rm-earlier--act,
+.rm-atlas[data-phase="evaluate"] .rm-earlier--evaluate { display: block; }
+.rm-atlas .rm-earlier__label { display: block; margin-bottom: 1px; font: italic 14px/1.45 var(--serif); }
+/* one link per line: the margin column is too narrow for both on one line at every width of this tier */
+.rm-atlas .rm-earlier__item { display: block; width: fit-content; white-space: nowrap; }
+.rm-atlas .rm-earlier__dot { display: none; }
+/* each link is a full 24px-tall target (WCAG 2.5.8), so two stacked links never share a 24px circle */
+.rm-atlas .rm-earlier__link { display: inline-block; min-height: 24px; vertical-align: top; color: var(--rm-ink-2); text-decoration: underline; text-decoration-color: #cee5a740; text-underline-offset: 3px; }
+.rm-atlas .rm-earlier__link:hover { color: var(--rm-ink); text-decoration-color: color-mix(in srgb, var(--rm-hue) 75%, transparent); }
+.rm-atlas .rm-earlier__link:focus-visible { outline: 2px solid var(--rm-lime); outline-offset: 2px; border-radius: 2px; }
+
+/* ------------------------------------------------------------------ states */
+.rm-atlas.rm-paused *,
+.rm-atlas.rm-paused *::before,
+.rm-atlas.rm-paused *::after { animation-play-state: paused !important; }
+.rm-atlas.rm-paused .rm-paper__star::after { animation: none !important; }
+
+/* Key mode by measurement: script.js adds .rm-keyed when the in-sky labels would touch each other (for example
+   under user text spacing, WCAG 1.4.12). The sky then keeps its stars and the names move into the key. */
+.rm-atlas.rm-keyed .rm-paper { visibility: hidden; pointer-events: none; }
+.rm-atlas.rm-keyed .rm-paper__star { visibility: visible; }
+.rm-atlas.rm-keyed .rm-paper__label { visibility: hidden; } /* not display: none, so the label observers see no size change */
+.rm-atlas.rm-keyed .rm-lens__hint { display: none; }
+.rm-atlas.rm-keyed .rm-key { display: block; }
+.rm-atlas.rm-keyed .rm-foot { display: block; }
+
+/* ------------------------------------------------------------------ tiers (container queries on the root) */
+/* Without script.js the rim shows questions only on the full 520px sky; with it, the fit is measured. */
+@container (width < 1084px) {
+  .rm-atlas .rm-engrave--q { display: none; }
+  .rm-atlas .rm-engrave--k { display: inline; }
+}
+.rm-atlas.rm-eng-q .rm-engrave--q { display: inline; }
+.rm-atlas.rm-eng-q .rm-engrave--k { display: none; }
+.rm-atlas.rm-eng-k .rm-engrave--q { display: none; }
+.rm-atlas.rm-eng-k .rm-engrave--k { display: inline; }
+
+/* XL lower band (940-1083): smaller type; the margin and panel give up width so the sky grows from 438px at 940
+   to 491px at 1083 (continuous with the XL tier), which gives the in-sky labels more room. The margin column
+   (182px at 940, 216px at 1083) keeps its notes in fuller lines with a slimmer inset and gutter. */
+@container (width < 1084px) {
+  .rm-atlas .rm-frame {
+    --rm-side: clamp(182px, calc(24.06cqw - 44.2px), 250px);
+    --rm-panel: clamp(280px, calc(38.9cqw - 85.7px), 380px);
+    --rm-label: 14px;
+    --rm-svg-text: 32px;
+  }
+  .rm-atlas .rm-head { padding: 22px 6px 0 20px; }
+  .rm-atlas .rm-head__title { font-size: 16px; }
+  .rm-atlas .rm-lens { padding: 24px 6px 0 20px; }
+  .rm-atlas .rm-lens__idle { column-gap: 7px; text-wrap: pretty; }
+  .rm-atlas .rm-pause { margin: 12px 12px 0 0; }
+  .rm-atlas .rm-earlier { margin-left: 20px; margin-right: 6px; margin-bottom: 22px; }
+  .rm-atlas .rm-panel { padding: 26px 24px 26px 24px; }
+  .rm-atlas .rm-question { font-size: 27px; }
+  .rm-atlas .rm-detail { font-size: 15px; }
+  .rm-atlas .rm-tab__name { letter-spacing: .2em; margin-right: -.2em; }
+  .rm-atlas .rm-pole__name { font-size: 20px; }
+  .rm-atlas .rm-pole__tag { font-size: 13px; }
+}
+/* the two-column tiers with the narrower panels (656-1083): "01 / Action & coordination" keeps to one line with a
+   little less tracking (220px instead of 233px; it still wraps in the 188-219px panels at 700-731 viewports, where
+   the kicker sits at the foot of its reserved lines) */
+@container (656px <= width < 1084px) {
+  .rm-atlas .rm-kicker { letter-spacing: .1em; }
+}
+/* below 940: one sky column and the panel (L), or stacked (720 and under) */
+@container (width < 940px) {
+  .rm-atlas .rm-frame { --rm-label: 13px; --rm-svg-text: 34px; }
+  .rm-atlas .rm-earlier { display: none !important; }
+  .rm-atlas .rm-chart { align-content: center; padding: 8px 0 4px; }
+  .rm-atlas .rm-pause { margin: 10px 12px 0 0; }
+  .rm-atlas .rm-panel { padding: 24px 22px 24px 22px; }
+  .rm-atlas .rm-question { font-size: 26px; }
+  .rm-atlas .rm-tab__num { font-size: 14px; }
+  .rm-atlas .rm-tab__name { font-size: 14px; letter-spacing: .16em; margin-right: -.16em; }
+  .rm-atlas .rm-tab::after { width: 50px; }
+  .rm-atlas .rm-pole__name { font-size: 20px; }
+  .rm-atlas .rm-pole__tag { font-size: 13px; }
+  .rm-atlas .rm-ring__caption { display: none; }
+  .rm-atlas .rm-loopnote { display: block; }
+}
+/* L (656-939px): two columns, the title above the sky (with the paper names), the lens strip under it */
+@container (656px <= width < 940px) {
+  .rm-atlas .rm-frame {
+    --rm-panel: clamp(270px, 34cqw, 300px);
+    --rm-sky: min(470px, calc(100cqw - var(--rm-panel) - 34px));
+    grid-template-columns: minmax(0, 1fr) var(--rm-panel);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head panel"
+      "chart panel"
+      "lens panel";
+  }
+  .rm-atlas .rm-head { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; padding: 18px 24px 0 24px; }
+  .rm-atlas .rm-head__meta { margin-top: 0; }
+  .rm-atlas .rm-lens { align-self: start; padding: 2px 22px 22px; text-align: center; }
+  .rm-atlas .rm-lens__idle { display: block; text-wrap: balance; }
+  /* under the sky the ring legend would make the strip taller; the caption on the ring says it there */
+  .rm-atlas .rm-lens__idle :is(.rm-lens__key--ring, .rm-lens__ring) { display: none; }
+  .rm-atlas .rm-lens__key { display: inline-block; margin-right: 6px; }
+  .rm-atlas .rm-lens__status { display: inline; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+  .rm-atlas .rm-lens__dot { display: inline; }
+  .rm-atlas .rm-lens__title { margin-top: 3px; text-wrap: balance; }
+  /* when user text spacing (or a fallback font) sends the sky into key mode, the column reads top-down: title, sky
+     (with Pause at its corner), note, and any spare height at the end instead of around the sky */
+  .rm-atlas.rm-keyed .rm-frame { grid-template-rows: auto auto minmax(0, 1fr); }
+  .rm-atlas.rm-keyed .rm-chart { align-content: start; }
+}
+@container (width < 760px) {
+  .rm-atlas :is(.rm-pole__tag, .rm-pole__comma) { display: none; }
+  .rm-atlas .rm-pole__name { font-size: 18px; }
+}
+/* L narrow (656-719px, 700-763 viewports such as an iPad mini in portrait): a narrower panel, so the sky stays
+   404-423px and keeps the paper names in it (script.js switches to key mode if a label would touch another) */
+@container (656px <= width < 720px) {
+  .rm-atlas .rm-frame {
+    --rm-panel: clamp(226px, calc(100cqw - 430px), 270px);
+    --rm-sky: min(470px, calc(100cqw - var(--rm-panel) - 26px));
+  }
+  .rm-atlas .rm-head { padding-left: 20px; }
+  .rm-atlas .rm-panel { padding: 22px 20px 22px 18px; }
+  .rm-atlas .rm-question { font-size: 24px; }
+}
+/* Stacked (< 656px): sky over panel. The lens is dropped: touch readers get the full titles in the rows, and the
+   key entries carry topic, status and title as their accessible description. */
+@container (width < 656px) {
+  .rm-atlas .rm-frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "chart" "panel";
+  }
+  .rm-atlas .rm-head { display: none; }
+  .rm-atlas .rm-lens { display: none; }
+  .rm-atlas .rm-pause { margin: 12px 12px 0 0; width: 28px; height: 28px; }
+  .rm-atlas .rm-chart { padding: 9px 0 4px; }
+  .rm-atlas .rm-loopnote { margin-top: 0; }
+  .rm-atlas .rm-panel { border-left: 0; border-top: 1px solid #cee5a71a; padding: 12px 20px 14px; }
+  .rm-atlas .rm-question { font-size: 25px; margin-top: 6px; }
+  .rm-atlas .rm-detail { margin-top: 6px; font: 15px/1.5 var(--sans); }
+  .rm-atlas .rm-explore { margin-top: 12px; }
+  .rm-atlas .rm-foot { display: block; }
+}
+/* S (460-655px): the sky as large as the width allows, one column of rows */
+@container (width < 656px) {
+  .rm-atlas .rm-frame { --rm-sky: min(460px, calc(100cqw - 44px)); }
+}
+/* Phones (< 460px, key mode): a small label-free sky, the selected question's rows, its link, then the other two
+   questions' names as chips. Every part reserves its tallest wording, so the map keeps one height on every tab. */
+@container (width < 460px) {
+  .rm-atlas .rm-frame { --rm-sky: min(300px, calc(100cqw - 44px)); --rm-svg-text: 40px; }
+  .rm-atlas .rm-paper { visibility: hidden; pointer-events: none; }
+  .rm-atlas .rm-paper__star { visibility: visible; }
+  .rm-atlas .rm-paper__label { display: none; }
+  .rm-atlas .rm-engraving { display: none; }
+  .rm-atlas .rm-lens__hint { display: none; }
+  .rm-atlas .rm-key { display: block; padding-top: 6px; }
+  .rm-atlas .rm-key__group { padding-top: 1px; }
+  .rm-atlas .rm-tab { left: calc(var(--rm-sx, var(--rm-x)) * 1%); top: calc(var(--rm-sy, var(--rm-y)) * 1%); padding: 4px 6px 5px; }
+  .rm-atlas .rm-tab__num { font-size: 13px; }
+  .rm-atlas .rm-tab__name { font-size: 13px; letter-spacing: .12em; margin-right: -.12em; }
+  .rm-atlas .rm-tab::after { width: 44px; height: 5px; margin-top: 1px; }
+  .rm-atlas .rm-tab::before { bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; }
+  .rm-atlas .rm-tab__glow { width: 96px; height: 70px; margin: -35px 0 0 -48px; }
+  .rm-atlas .rm-paper { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+  .rm-atlas .rm-paper__star svg { width: 19px; height: 19px; }
+  .rm-atlas .rm-trace path { stroke-width: 3.6; }
+  /* the markers sized for small skies (script.js sizes both sets alike; without it these keep 12-14px heads) */
+  .rm-atlas .rm-ring__arc { marker-end: url(#rm-arrow-s); }
+  .rm-atlas .rm-ring__arc[data-rm-mid] { marker-mid: url(#rm-chev-s); }
+  .rm-atlas .rm-ring__arc[marker-start] { marker-start: url(#rm-start-s); }
+  /* on small skies the balance hangs a little lower, so EVALUATE and its flourish clear the beam, and the hook
+     rides a little higher, so its last star clears 02 RECOVER (SVG user units = sky units) */
+  .rm-atlas .rm-c--evaluate .rm-art { transform: translateY(46px); }
+  .rm-atlas .rm-paper--evaluate { top: calc(var(--rm-y) * 1% + 4.6%); }
+  .rm-atlas .rm-c--recover .rm-art { transform: translateY(-18px); }
+  .rm-atlas .rm-paper--recover { top: calc(var(--rm-y) * 1% - 1.8%); }
+  .rm-atlas .rm-pole__label { top: calc(var(--rm-pole) / 2 + 1px); }
+  .rm-atlas .rm-pole__name { font-size: 17px; }
+  .rm-atlas .rm-chart { padding: 4px 0 0; }
+  .rm-atlas .rm-panel { padding: 8px 20px 10px; }
+  .rm-atlas .rm-rows { margin-top: 6px; }
+  .rm-atlas .rm-rows__group { border-top: 0; }
+  .rm-atlas .rm-rows__group li { border-bottom: 0; }
+  .rm-atlas .rm-entry { padding: 2px 0 4px; }
+  .rm-atlas .rm-explore { margin-top: 7px; }
+  .rm-atlas .rm-foot { margin-top: 4px; }
+  /* one height on every tab for less height: phones drop the per-part ghosts, so the three sizers alone reserve the
+     tallest complete panel; the shorter panels end on their chips (the key's auto margin), the spare space above
+     the other questions' hairline */
+  .rm-atlas .rm-ghost { display: none; }
+}
+/* phone skies: as large as the 950px budget allows */
+@container (width < 400px) {
+  .rm-atlas .rm-frame { --rm-sky: min(280px, calc(100cqw - 44px)); }
+}
+@container (width <= 345px) {
+  .rm-atlas .rm-frame { --rm-sky: min(256px, calc(100cqw - 44px)); }
+  .rm-atlas .rm-question { font-size: 24px; }
+}
+@container (width <= 300px) {
+  .rm-atlas .rm-frame { --rm-sky: min(228px, calc(100cqw - 44px)); }
+  .rm-atlas .rm-question { font-size: 23px; }
+  .rm-atlas .rm-panel { padding: 8px 16px 10px; }
+  /* on the smallest sky the pole label is relatively wide: the hook rides 13 units lower than on other phones, which
+     balances its lit star against "Reliable agents" (6.3px, was 3.9) and its bend against the ring (6.1px) */
+  .rm-atlas .rm-c--recover .rm-art { transform: translateY(-5px); }
+  .rm-atlas .rm-paper--recover { top: calc(var(--rm-y) * 1% - .5%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-atlas *,
+  .rm-atlas *::before,
+  .rm-atlas *::after { animation: none !important; transition: none !important; }
+  .rm-atlas .rm-orbit,
+  .rm-atlas .rm-pause,
+  .rm-atlas .rm-paper__flash { display: none !important; }
+}
+
+/* Forced colours: system colours only, nothing animates or fades (the glows it would animate are hidden), no
+   Pause button (there is nothing to pause), and the engraving is full-strength CanvasText. */
+@media (forced-colors: active) {
+  .rm-atlas *,
+  .rm-atlas *::before,
+  .rm-atlas *::after { animation: none !important; transition: none !important; }
+  .rm-atlas .rm-pause { display: none !important; }
+  .rm-atlas .rm-frame { background: Canvas; border-color: CanvasText; }
+  .rm-atlas .rm-disc circle { fill: Canvas; }
+  .rm-atlas .rm-disc g,
+  .rm-atlas .rm-depth,
+  .rm-atlas .rm-orbit,
+  .rm-atlas .rm-pole__glow,
+  .rm-atlas .rm-tab__glow,
+  .rm-atlas .rm-tab__plate,
+  .rm-atlas .rm-paper__glow,
+  .rm-atlas .rm-paper__visit,
+  .rm-atlas .rm-paper__flash,
+  .rm-atlas .rm-wash { display: none; }
+  .rm-atlas .rm-engraving .rm-shine { display: none !important; }
+  .rm-atlas :is(.rm-rim, .rm-ring__arc, .rm-lines path, .rm-trace path, .rm-figure) { stroke: CanvasText; }
+  .rm-atlas :is(.rm-ring__head, .rm-ring__chev, .rm-ring__caption, .rm-helpers circle) { fill: CanvasText; }
+  .rm-atlas .rm-ring__start { stroke: CanvasText; }
+  .rm-atlas .rm-engrave { fill: CanvasText; opacity: 1; }
+  .rm-atlas .rm-pole__star { fill: CanvasText; filter: none; }
+  .rm-atlas .rm-lens__key--ring svg { stroke: CanvasText; opacity: 1; }
+  .rm-atlas .rm-lens__key--ring .rm-lens__arrowhead { fill: CanvasText; }
+  .rm-atlas .rm-tab[aria-selected="true"] { outline: 2px solid Highlight; }
+  .rm-atlas .rm-tab::after { height: 1px; background: CanvasText; }
+  .rm-atlas .rm-tab::before { background: CanvasText; }
+}
+
+/* ------------------------------------------------------------------ modifier: on a dark band (.rm-atlas--band) */
+/* The chart set directly on a dark page band (the site's "01 Research map" section) instead of in its own card. The
+   card goes (border, radius, fill, shadow, inset rule; overflow becomes visible, so focus rings at the chart's edges
+   are not clipped). The chart's own title steps aside, because the band's heading names the chart. Its outer text
+   lines up with the page's shell: the margin column's notes, the earlier-publications note and the panel lose their
+   outer padding. Below 940px, where the sky column starts at the top of the chart (the title row is gone), the sky
+   keeps 22px clear of the band's hairline. Nothing inside the sky changes, and without the modifier the chart
+   renders exactly as before. */
+.rm-atlas.rm-atlas--band { margin-top: 0; }
+.rm-atlas.rm-atlas--band .rm-frame { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.rm-atlas.rm-atlas--band .rm-frame::before { display: none; }
+.rm-atlas.rm-atlas--band .rm-head { display: none; }
+.rm-atlas.rm-atlas--band .rm-earlier { margin-left: 0; }
+.rm-atlas.rm-atlas--band .rm-panel { padding-right: 0; }
+@container (width >= 940px) {
+  .rm-atlas.rm-atlas--band .rm-lens { padding-left: 0; }
+}
+@container (width < 940px) {
+  .rm-atlas.rm-atlas--band .rm-chart { padding-top: 22px; }
+}
+@container (width < 656px) {
+  .rm-atlas.rm-atlas--band .rm-panel { padding-left: 0; }
+}
+
+/* >>> Research map band (section level). The star chart as section 01, a full-bleed night chapter between the hero
+   and Publications, in the grammar of "Selected builds": an eyebrow with a lime number, a serif heading with a lime
+   italic em, one line of copy, a hairline. The chart sits on the band without its card (.rm-atlas--band, in the
+   chart's own CSS above). The band's sky (band/starfield.html, aria-hidden, static) is dim dust everywhere plus
+   brighter stars kept to strips that never hold text: the top and bottom padding (--map-pt, --map-pb) and the
+   gutters outside the shell (--map-gut). */
+.map-section{--map-pt:76px;--map-pb:84px;--map-gut:calc((100% - min(var(--shell),100% - 96px))/2);--map-glow-at:45% 60%;--map-glow:620px 470px;position:relative;isolation:isolate;overflow:hidden;color:var(--paper);background:radial-gradient(ellipse var(--map-glow) at var(--map-glow-at),#174334a6 0%,#1743345c 42%,#17433400 100%),linear-gradient(32deg,#cee5a700 34%,#cee5a708 44%,#e8f0dc0c 50%,#cee5a708 56%,#cee5a700 66%),linear-gradient(180deg,#0e2e25 0%,#0b261f 46%,#0a221c 100%);scroll-margin-top:-14px}
+.map-sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.map-sky svg{position:absolute;overflow:visible;max-width:none}
+.map-sky circle{fill:#e8f0dc}
+.map-sky .map-sky__halo{fill:#cee5a7;opacity:.08}
+.map-sky .map-sky__core{opacity:.86}
+.map-sky__dust{inset:0;width:100%;height:100%}
+.map-sky__zone--top{top:0;left:0;width:100%;height:calc(var(--map-pt) - 18px)}
+.map-sky__zone--bottom{bottom:0;left:0;width:100%;height:calc(var(--map-pb) - 18px)}
+.map-sky__zone--left,.map-sky__zone--right{top:var(--map-pt);width:calc(var(--map-gut) - 4px);height:calc(100% - var(--map-pt) - var(--map-pb))}
+.map-sky__zone--left{left:0}.map-sky__zone--right{right:0}
+.map-section .section{padding-block:var(--map-pt) var(--map-pb)}
+.map-section .section-top{min-height:21px;color:#c9d5c4;margin-bottom:26px}
+.map-section .section-number{color:var(--lime)}
+/* the way straight to the papers: a quiet link at the end of the section's top row, where About keeps "Read my CV";
+   its line box matches the eyebrow's, so the row keeps the eyebrow's height */
+.map-section .map-all{font-weight:500;line-height:17px;color:#c9d5c4;border-color:#cee5a74d;padding-bottom:3px;white-space:nowrap}
+.map-section .map-all:hover{color:var(--paper);border-color:currentColor}
+.map-section .map-all:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+.map-section .map-heading{grid-template-columns:minmax(0,1fr) minmax(0,420px);column-gap:64px;row-gap:16px;align-items:end;margin-bottom:0;padding-bottom:30px;border-bottom:1px solid #cee5a726}
+.map-section .map-heading h2{justify-self:start;font:52px/1.08 var(--serif);letter-spacing:-2px;text-wrap:balance}
+.map-section .map-heading h2 em{color:var(--lime)}
+/* the heading takes focus when the visitor arrives at the band (band.js); a pointer arrival shows no ring */
+.map-section .map-heading h2:focus{outline:0}
+.map-section .map-heading h2:focus-visible{outline:2px solid var(--lime);outline-offset:6px;border-radius:2px}
+.map-section .map-heading h2[data-map-quiet]:focus-visible{outline:0}
+.map-section .map-heading>p{max-width:420px;padding-bottom:4px;color:#b5c5b7;text-wrap:balance}
+/* Publications follows the band, so a jump to it (the nav, the phone menu, "All publications") lands it flush under
+   the sticky header, as the band itself lands: html's scroll-padding-top (96px) would leave a strip of the night band
+   under the header (13px, or 27px under the 68px phone header). The section's own top padding spaces its eyebrow. */
+.map-section+#publications{scroll-margin-top:-14px}
+/* Publications, when it was opened from the chart: a way back up to the chart. The button loses its UA side padding,
+   so when the two stack (narrow phones) "Clear topic" lines up with the link and the label; the row gap grows by the
+   same 6px, so side by side they sit as before. */
+.active-topic{flex-wrap:wrap;gap:6px 18px}
+.active-topic__actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px}
+.active-topic__actions button{padding-inline:0}
+.active-topic .topic-back{font-size:16px;text-decoration:underline;text-decoration-color:#7f9a6f;text-underline-offset:3px}
+.active-topic .topic-back:hover{text-decoration-color:currentColor}
+@media(max-width:1100px){.map-section{--map-gut:32px}.map-section .map-heading{grid-template-columns:minmax(0,1fr) minmax(0,380px);column-gap:48px}}
+/* below 861 the left column would be under 350px and "Three questions," would break: one column, heading then copy */
+@media(max-width:860px){.map-section .map-heading{grid-template-columns:minmax(0,1fr)}.map-section .map-heading>p{max-width:560px}}
+@media(max-width:780px){.map-section{--map-pt:58px;--map-pb:64px;--map-gut:22px;scroll-margin-top:-28px}.map-section+#publications{scroll-margin-top:-28px}.map-section .section-top{margin-bottom:22px}.map-section .map-heading{padding-bottom:26px}.map-section .map-heading h2{font-size:46px}}
+@media(max-width:700px){.map-section{--map-glow-at:50% 40%;--map-glow:330px 360px}}
+/* phones: shorter star strips and a tighter head, so Publications arrives sooner; the chart itself is unchanged */
+@media(max-width:540px){.map-section{--map-pt:40px;--map-pb:44px}.map-section .section-top{margin-bottom:16px}.map-section .map-heading{row-gap:12px;padding-bottom:20px}.map-section .map-heading h2{font-size:42px}}
+@media(max-width:360px){.map-section .map-heading h2{font-size:38px;letter-spacing:-1.5px}}
+/* Short screens. The hero's button (and "Back to the chart") must land with the whole sky and the panel in view under
+   the sticky header. Up to 860px tall the head tightens: a shorter top strip, closer rows, a slightly smaller copy
+   line, and on 861-1100px wide screens a heading that keeps to one line (1024x768 then lands flush). Where even that
+   head does not fit above the chart, the arrival steps past the top strip, so the eyebrow row sits 10px under the
+   header (1366x768); on the shortest screens it also steps past the eyebrow row and lands with the heading 12px
+   under the header (1280x720). Only the section's spacing changes, never the chart's.
+   The offsets: html scroll-padding-top is 96px and the header ends at 82px, so a margin of -(4px + top strip) puts
+   the eyebrow row at 92px, and -(41px + top strip), past the 21px row and its 18px gap, puts the heading at 94px. */
+@media(min-width:781px) and (max-height:860px){.map-section{--map-pt:44px}.map-section .section-top{margin-bottom:18px}.map-section .map-heading{padding-bottom:22px}.map-section .map-heading>p{font-size:17px;line-height:1.55}}
+@media(min-width:861px) and (max-width:1100px) and (max-height:860px){.map-section .map-heading h2{font-size:48px}}
+@media(min-width:1101px) and (max-height:798px),(min-width:861px) and (max-width:1100px) and (max-height:740px){.map-section{scroll-margin-top:calc(-4px - var(--map-pt))}}
+@media(min-width:1101px) and (max-height:764px),(min-width:861px) and (max-width:1100px) and (max-height:700px){.map-section{scroll-margin-top:calc(-41px - var(--map-pt))}.map-section .map-heading{padding-bottom:16px}.map-section .map-heading h2{font-size:48px}.map-section .map-heading>p{font-size:16px;line-height:1.5}}
+/* Shorter still, the head and the whole chart cannot both fit under the header: browser windows on laptops, such as
+   1366x657 (a 1366x768 screen in Chrome) or 1280x600 (a 1080p screen at 150%), and 1000-1100px-wide windows under
+   650px. There the arrival lands on the chart: the head's hairline sits 8px under the header, and the sky, the margin
+   notes and the panel follow whole; the heading is just above, a short scroll away. Where the chart is taller, on
+   861-999px-wide windows (it stacks its panel under a 470px sky), this applies under 800px. The head keeps the
+   compact sizes above, so the offset is exact: the hairline lies the top strip + 21px row + 18px gap + 52px heading
+   row + 16px below the band's top, and 96 - (112px + top strip) + that = 91px. At 861-1100px the heading's column
+   would hold "Three questions, one loop." with no room to spare (it breaks under 999px), so there the head takes the
+   single column of narrower screens, heading over copy, the copy kept to the 420px measure of wide screens so it
+   always sets in two lines (a 120px row; 96 - (180px + top strip) + 175px = 91px).
+   band.js reads --map-arrive: a keyboard arrival there starts on the chart's selected tab, since the heading is out
+   of view. */
+@media(min-width:1101px) and (max-height:710px),(min-width:861px) and (max-width:1100px) and (max-height:649px),(min-width:861px) and (max-width:999px) and (max-height:799px){.map-section{--map-arrive:chart;scroll-margin-top:calc(-112px - var(--map-pt))}.map-section .map-heading{padding-bottom:16px}.map-section .map-heading h2{font-size:48px}.map-section .map-heading>p{font-size:16px;line-height:1.5}}
+@media(min-width:861px) and (max-width:1100px) and (max-height:649px),(min-width:861px) and (max-width:999px) and (max-height:799px){.map-section{scroll-margin-top:calc(-180px - var(--map-pt))}.map-section .map-heading{grid-template-columns:minmax(0,1fr)}.map-section .map-heading>p{max-width:420px}}
+/* Print: the band keeps its night ground and the chart its own colours, so its light text never prints pale on white,
+   and it starts on a page of its own rather than splitting its heading across two */
+@media print{.map-section{print-color-adjust:exact;-webkit-print-color-adjust:exact;break-inside:avoid}}
+@media(forced-colors:active){.map-sky{display:none}}
+/* <<< Research map band */
