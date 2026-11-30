@@ -581,4 +581,256 @@
     };
     setInterval(follow, 200);
   }
+
+  // ------------------------------------------------------------------------------------------------ the featured paper
+  // "The Agent or the World?" in three views (build_site.featured_figure). Tabs switch the views. The episode plays its
+  // five beats once, when it is well in view; then the reader can change what the agent does, or replay it. The models'
+  // arrows grow when their view first opens and move between the two task sets; the "why" chart reads out a model, or
+  // the inflation at any point under the pointer. Without this script the three views stand one after another.
+  // ---- 03: the world as a globe of episodes, and a provenance lens
+  const vg = $('.vglobe');
+  if (vg) {
+    vg.classList.add('is-live');
+    const stage = $('.vg-stage', vg), cv = $('.vg-canvas', vg), tag = $('.vg-tag', vg), count = $('.vg-count', vg);
+    const g2 = cv.getContext && cv.getContext('2d');
+    const radios = (group, onPick) => {
+      const items = $$('[role="radio"]', group);
+      const pick = (el, focus) => {
+        items.forEach(b => { const on = b === el; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        if (focus) el.focus();
+        onPick(el);
+      };
+      items.forEach((b, i) => {
+        b.addEventListener('click', () => pick(b));
+        b.addEventListener('keydown', e => {
+          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!d) return;
+          e.preventDefault();
+          pick(items[(i + d + items.length) % items.length], true);
+        });
+      });
+      return items;
+    };
+    // points on a sphere (a Fibonacci lattice). Each keeps one draw in [0, 1) that decides its fate for any model:
+    // below the guarded rate, a success the agent earned; below the end-state rate, one the world had already done;
+    // above it, a failure. A new model moves only the points between the old and new rates.
+    const N = 1500;
+    let seed = 20261130;
+    const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const P = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963229728653;
+      P.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, d: rand(), fx: rand() * 2 - 1, fy: rand() * 2 - 1, from: 2, to: 2, X: 0, Y: 0, Z: 0 });
+    }
+    let G = 0, U = 0, since = -1e9;
+    const fate = (p, g, u) => (p.d < g ? 0 : p.d < u ? 1 : 2);
+    const choose = (g, u, now) => { P.forEach(p => { p.from = fate(p, G, U); p.to = fate(p, g, u); }); G = g; U = u; since = now; };
+    // the stage
+    let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, R = 0;
+    const size = () => {
+      const r = stage.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+      R = Math.min(W * .4, H * .41);
+      cx = W / 2; cy = H / 2 - Math.min(12, H * .02);
+      return true;
+    };
+    const lens = { x: 0, y: 0, tx: 0, ty: 0, user: false, set: false };
+    const TILT = .4, ct = Math.cos(TILT), st = Math.sin(TILT), MAG = 1.6;
+    let angle = .9, born = -1, last = 0, shown = '', tw = 0, th = 0;
+    const mix = (a, b, t) => a + (b - a) * t;
+    const rgba = (c, a) => `rgba(${c},${a.toFixed(3)})`;
+    const INK = '28,26,23', FLAG = '163,71,43';
+    const look = t => (t === 2 ? [0, 1, 0] : t === 1 ? [1, 0, 1] : [1, 0, 0]);   // [fill, ring, the world's]
+    const draw = now => {
+      if (!g2 || !W) return;
+      const grow = born < 0 ? 0 : motion ? Math.max(0, Math.min(1, (now - born) / 1400)) : 1, e = 1 - Math.pow(1 - grow, 3);
+      const sw = Math.max(0, Math.min(1, (now - since) / 560)), tt = sw * sw * (3 - 2 * sw);
+      const s = R / 230, lr = R * .46;
+      g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g2.clearRect(0, 0, W, H);
+      // the globe's body, lit from the upper left, with a soft shadow beneath
+      g2.globalAlpha = e;
+      const sh = g2.createRadialGradient(cx, cy + R * 1.12, 0, cx, cy + R * 1.12, R * .8);
+      sh.addColorStop(0, 'rgba(60,44,26,.14)'); sh.addColorStop(1, 'rgba(60,44,26,0)');
+      g2.save(); g2.translate(cx, cy + R * 1.12); g2.scale(1, .12); g2.translate(-cx, -(cy + R * 1.12));
+      g2.fillStyle = sh; g2.beginPath(); g2.arc(cx, cy + R * 1.12, R * .8, 0, Math.PI * 2); g2.fill(); g2.restore();
+      const orbit = (from, to, a) => { g2.strokeStyle = rgba(INK, a * e); g2.lineWidth = 1; g2.beginPath(); g2.ellipse(cx, cy, R * 1.2, R * .27, -.2, from, to); g2.stroke(); };
+      const ua = now * .00032, front = Math.sin(ua) > 0;
+      const agent = () => {
+        const ex = R * 1.2 * Math.cos(ua), ey = R * .27 * Math.sin(ua), c = Math.cos(-.2), s2 = Math.sin(-.2);
+        const ax = cx + ex * c - ey * s2, ay = cy + ex * s2 + ey * c;
+        g2.fillStyle = rgba(INK, .85 * e); g2.beginPath(); g2.arc(ax, ay, 3.2, 0, Math.PI * 2); g2.fill();
+        g2.strokeStyle = rgba(INK, .25 * e); g2.lineWidth = 1; g2.beginPath(); g2.arc(ax, ay, 7, 0, Math.PI * 2); g2.stroke();
+        g2.font = `400 10px ${getComputedStyle(vg).getPropertyValue('--mono') || 'monospace'}`; g2.fillStyle = rgba(INK, .55 * e); g2.fillText('agent', ax + 11, ay + 3.5);
+      };
+      orbit(Math.PI, Math.PI * 2, .1);
+      if (!front) agent();
+      const body = g2.createRadialGradient(cx - R * .38, cy - R * .42, R * .04, cx, cy, R * 1.02);
+      body.addColorStop(0, 'rgba(255,255,255,.92)'); body.addColorStop(.55, 'rgba(255,255,255,.4)'); body.addColorStop(1, 'rgba(226,216,198,.5)');
+      g2.fillStyle = body; g2.beginPath(); g2.arc(cx, cy, R * 1.01, 0, Math.PI * 2); g2.fill();
+      g2.strokeStyle = 'rgba(28,26,23,.1)'; g2.lineWidth = 1; g2.stroke();
+      g2.globalAlpha = 1;
+      // every point, turned and tilted, the far side first
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      // a graticule: meridians every 30 degrees, parallels at 30 and 60, fainter behind
+      const near = new Path2D(), far = new Path2D();
+      const proj = (lat, lon) => {
+        const cl = Math.cos(lat), x = cl * Math.cos(lon), z = cl * Math.sin(lon), y = Math.sin(lat);
+        const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+        return [cx + x1 * R, cy - (y * ct - z1 * st) * R, y * st + z1 * ct];
+      };
+      const trace = (n, at) => { let q = at(0); for (let i = 1; i <= n; i++) { const r2 = at(i / n); const path = (q[2] + r2[2]) / 2 >= 0 ? near : far; path.moveTo(q[0], q[1]); path.lineTo(r2[0], r2[1]); q = r2; } };
+      for (let m = 0; m < 12; m++) trace(36, f => proj(-Math.PI / 2 + f * Math.PI, m * Math.PI / 6));
+      for (const lat of [-60, -30, 0, 30, 60]) trace(72, f => proj(lat * Math.PI / 180, f * Math.PI * 2));
+      g2.lineWidth = .8; g2.strokeStyle = rgba(INK, .035 * e); g2.stroke(far); g2.strokeStyle = rgba(INK, .085 * e); g2.stroke(near);
+      for (const p of P) {
+        const x1 = p.x * ca + p.z * sa, z1 = -p.x * sa + p.z * ca;
+        const y2 = p.y * ct - z1 * st;
+        p.Z = p.y * st + z1 * ct;
+        p.X = cx + x1 * R; p.Y = cy - y2 * R;
+        p.L = Math.max(0, -.48 * x1 + .56 * y2 + .67 * p.Z);
+        if (e < 1) { p.X = mix(cx + p.fx * W * .6, p.X, e); p.Y = mix(cy + p.fy * H * .6, p.Y, e); }
+      }
+      const dot = (p, X, Y, k, inside) => {
+        const a0 = look(p.from), a1 = look(p.to);
+        const fill = mix(a0[0], a1[0], tt), ring = mix(a0[1], a1[1], tt), world = inside ? mix(a0[2], a1[2], tt) : 0;
+        const dep = (p.Z + 1) / 2, al = (.06 + .86 * dep * dep) * e, r = (.5 + 1.75 * dep) * s * k;
+        if (world > .01) {
+          g2.fillStyle = rgba(FLAG, .16 * world * al); g2.strokeStyle = rgba(FLAG, .95 * world * al); g2.lineWidth = 1.3;
+          g2.beginPath(); g2.arc(X, Y, r * 1.55, 0, Math.PI * 2); g2.fill(); g2.stroke();
+        }
+        if (fill * (1 - world) > .01) {
+          const l = p.L, tone = `${Math.round(48 - 14 * l)},${Math.round(52 - 20 * l)},${Math.round(64 - 34 * l)}`;
+          g2.fillStyle = rgba(tone, al * fill * (1 - world) * (.62 + .38 * l)); g2.beginPath(); g2.arc(X, Y, r * (.88 + .2 * l), 0, Math.PI * 2); g2.fill();
+        }
+        if (ring > .01) { g2.fillStyle = rgba(INK, al * .2 * ring); g2.beginPath(); g2.arc(X, Y, r * .6, 0, Math.PI * 2); g2.fill(); }
+      };
+      for (const p of P) if (p.Z < 0) dot(p, p.X, p.Y, 1, false);
+      for (const p of P) if (p.Z >= 0) dot(p, p.X, p.Y, 1, false);
+      // a rim of light on the lit side, then the orbit's near half and the agent, if it is passing in front
+      g2.strokeStyle = rgba('255,255,255', .9 * e); g2.lineWidth = 1.6; g2.beginPath(); g2.arc(cx, cy, R * 1.005, Math.PI * 1.02, Math.PI * 1.6); g2.stroke();
+      orbit(0, Math.PI, .2);
+      if (front) agent();
+      // the lens: frosted glass over the globe; inside it, magnified, the twin's view
+      const lensOn = born >= 0 && (!motion || now - born > 1150);
+      if (!lensOn) return;
+      const la = motion ? Math.min(1, (now - born - 1150) / 450) : 1, lx = lens.x, ly = lens.y;
+      g2.save(); g2.globalAlpha = la;
+      g2.shadowColor = 'rgba(52,40,24,.24)'; g2.shadowBlur = 26; g2.shadowOffsetY = 10;
+      g2.fillStyle = 'rgba(253,251,246,.9)'; g2.beginPath(); g2.arc(lx, ly, lr, 0, Math.PI * 2); g2.fill();
+      g2.restore();
+      g2.save(); g2.globalAlpha = la; g2.beginPath(); g2.arc(lx, ly, lr, 0, Math.PI * 2); g2.clip();
+      g2.strokeStyle = 'rgba(28,26,23,.07)'; g2.lineWidth = 1; g2.setLineDash([2, 4]);
+      g2.beginPath(); g2.arc(lx, ly, lr * .55, 0, Math.PI * 2); g2.stroke(); g2.setLineDash([]);
+      let here = 0, world = 0;
+      for (const p of P) {
+        if (p.Z < 0) continue;
+        const dx = p.X - lx, dy = p.Y - ly, dd = Math.hypot(dx, dy);
+        if (dd >= lr) continue;
+        const f = MAG - (MAG - 1) * dd / lr;
+        dot(p, lx + dx * f, ly + dy * f, f, true);
+        if (p.to !== 2) { here++; if (p.to === 1) world++; }
+      }
+      g2.restore();
+      g2.save(); g2.globalAlpha = la;
+      g2.strokeStyle = 'rgba(28,26,23,.82)'; g2.lineWidth = 1.4; g2.beginPath(); g2.arc(lx, ly, lr, 0, Math.PI * 2); g2.stroke();
+      g2.strokeStyle = 'rgba(255,255,255,.95)'; g2.lineWidth = 2; g2.beginPath(); g2.arc(lx, ly, lr - 2.2, 0, Math.PI * 2); g2.stroke();
+      g2.strokeStyle = 'rgba(255,255,255,.8)'; g2.lineWidth = 3; g2.lineCap = 'round'; g2.beginPath(); g2.arc(lx, ly, lr - 8, Math.PI * 1.08, Math.PI * 1.36); g2.stroke(); g2.lineCap = 'butt';
+      g2.strokeStyle = 'rgba(28,26,23,.7)'; g2.lineWidth = 1.2;
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2, c = Math.cos(a), si = Math.sin(a);
+        g2.beginPath(); g2.moveTo(lx + c * (lr - 7), ly + si * (lr - 7)); g2.lineTo(lx + c * (lr + 5), ly + si * (lr + 5)); g2.stroke();
+      }
+      g2.restore();
+      // the lens's label: what it finds
+      const text = `${world}|${here}`;
+      if (text !== shown) { shown = text; count.innerHTML = here ? `<em>${world}</em> of ${here} successes here: the world’s` : 'no successes here'; tw = tag.offsetWidth; th = tag.offsetHeight; }
+      let tx = lx + lr * .74, ty = ly - lr * .74 - th;
+      if (tx + tw > W - 4) tx = lx - lr * .74 - tw;
+      tag.style.translate = `${Math.max(4, Math.min(W - tw - 4, tx)).toFixed(1)}px ${Math.max(4, Math.min(H - th - 4, ty)).toFixed(1)}px`;
+    };
+    // motion: the globe turns, the lens eases toward the pointer, or drifts along a slow figure when left alone
+    let raf = 0, running = false, seen = false;
+    const home = () => { lens.tx = cx + R * .3; lens.ty = cy - R * .12; };
+    const frame = now => {
+      raf = 0;
+      if (!running) return;
+      const dt = Math.min(64, now - (last || now)); last = now;
+      angle += dt * .00011;
+      if (!lens.user) {
+        const t = now / 1000;
+        lens.tx = cx + R * .44 * Math.sin(t * .31 + .6); lens.ty = cy + R * .3 * Math.sin(t * .43 + 1.7);
+      }
+      const k = 1 - Math.pow(1 - .17, dt / 16.7);
+      lens.x += (lens.tx - lens.x) * k; lens.y += (lens.ty - lens.y) * k;
+      draw(now);
+      raf = requestAnimationFrame(frame);
+    };
+    const paint = () => { if (!lens.set) { home(); lens.x = lens.tx; lens.y = lens.ty; lens.set = true; } if (!motion) { lens.x = lens.tx; lens.y = lens.ty; } draw(performance.now()); };
+    const start = () => { if (running || !motion) return; running = true; last = 0; raf = requestAnimationFrame(frame); };
+    const stop = () => { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const at = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const aim = e => { [lens.tx, lens.ty] = at(e); lens.user = true; vg.classList.add('is-touched'); if (!motion) paint(); };
+    stage.addEventListener('pointermove', aim);
+    stage.addEventListener('pointerdown', aim);
+    stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') lens.user = false; });
+    // the models: a choice re-colours the globe, and its numbers count to their new values
+    const keys = ['u', 'g', 'd', 'x', 's'], el = Object.fromEntries(keys.map(k => [k, $(`[data-k="${k}"]`, vg)]));
+    const now0 = {};
+    keys.forEach(k => { now0[k] = parseFloat(el[k].textContent.replace('+', '')); });
+    const show = (k, v) => { el[k].textContent = k === 'd' ? `+${v.toFixed(1)}` : `${v.toFixed(1)}%`; };
+    let tween = 0;
+    const pick = b => {
+      $('.vg-model', vg).textContent = b.dataset.name;
+      const to = Object.fromEntries(keys.map(k => [k, +b.dataset[k]])), from = { ...now0 };
+      cancelAnimationFrame(tween);
+      if (!motion) keys.forEach(k => { now0[k] = to[k]; show(k, to[k]); });
+      else {
+        const t0 = performance.now();
+        const step = t => {
+          const q = Math.max(0, Math.min(1, (t - t0) / 480)), w = 1 - Math.pow(1 - q, 3);   // (a frame's time can precede the choice's)
+          keys.forEach(k => { now0[k] = from[k] + (to[k] - from[k]) * w; show(k, now0[k]); });
+          if (q < 1) tween = requestAnimationFrame(step);
+        };
+        tween = requestAnimationFrame(step);
+        clearTimeout(pick.done);   // (and the numbers land even where frames are scarce)
+        pick.done = setTimeout(() => { cancelAnimationFrame(tween); keys.forEach(k => { now0[k] = to[k]; show(k, to[k]); }); }, 560);
+      }
+      if (born >= 0) choose(to.g / 100, to.u / 100, performance.now());
+      else { G = to.g / 100; U = to.u / 100; }
+      if (!motion) paint();
+    };
+    const picks = radios($('.vg-models', vg), pick);
+    // resting the mouse on a model for a moment chooses it; passing over the list, or the page scrolling it under a
+    // still pointer, does not
+    let hover = 0;
+    picks.forEach(b => {
+      b.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse' || (!e.movementX && !e.movementY) || b.getAttribute('aria-checked') === 'true') return;
+        clearTimeout(hover);
+        hover = setTimeout(() => { if (b.matches(':hover') && b.getAttribute('aria-checked') !== 'true') b.click(); }, 130);
+      });
+      b.addEventListener('pointerleave', () => clearTimeout(hover));
+    });
+    const first = picks.find(b => b.getAttribute('aria-checked') === 'true') || picks[0];
+    G = +first.dataset.g / 100; U = +first.dataset.u / 100;
+    // it gathers into a globe when first seen, and rests while out of view
+    const grow = () => {
+      if (born >= 0) return;
+      born = performance.now();
+      const g = G, u = U; G = 0; U = 0; choose(g, u, born + (motion ? 500 : -1e4));
+      vg.classList.add('is-painted');
+      setTimeout(() => vg.classList.add('is-lens'), motion ? 1300 : 0);
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(() => { if (size()) { if (!lens.set || !lens.user) home(); paint(); } }).observe(stage);
+    else { size(); addEventListener('resize', () => { size(); paint(); }, { passive: true }); }
+    new IntersectionObserver(es => es.forEach(en => {
+      seen = en.isIntersecting;
+      if (seen) { grow(); if (motion) start(); else paint(); } else stop();
+    }), { threshold: .25 }).observe(stage);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (seen) start(); });
+  }
 })();

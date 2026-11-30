@@ -784,17 +784,20 @@
   }
 })();
 
-// Floating "back to top": shown once the hero has scrolled out of view, hidden again at the footer (which has its own
-// "Back to top" link). Without IntersectionObserver it simply stays hidden and the footer link remains.
+// Floating "back to top" (and the music button that stands above it): shown as soon as the page starts to move (about
+// one turn of the wheel, by which time the first screen's controls in that corner have moved up and out of the way),
+// hidden again at the footer (which has its own "Back to top" link).
 (() => {
   'use strict';
   const button = document.querySelector('.to-top');
-  const hero = document.querySelector('.hero');
   const footer = document.querySelector('.site-footer');
-  if (!button || !hero || !('IntersectionObserver' in window)) return;
-  let heroInView = true;
+  if (!button) return;
+  let moved = false;
   let footerInView = false;
-  const update = () => button.classList.toggle('is-visible', !heroInView && !footerInView);
-  new IntersectionObserver(([entry]) => { heroInView = entry.isIntersecting; update(); }).observe(hero);
-  if (footer) new IntersectionObserver(([entry]) => { footerInView = entry.isIntersecting; update(); }).observe(footer);
+  const update = () => button.classList.toggle('is-visible', moved && !footerInView);
+  // (a phone's first screen ends in the reel's controls, right in that corner: a little more scroll clears them)
+  const onScroll = () => { const m = window.scrollY > (window.innerWidth < 768 ? 170 : 120); if (m !== moved) { moved = m; update(); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  if (footer && 'IntersectionObserver' in window) new IntersectionObserver(([entry]) => { footerInView = entry.isIntersecting; update(); }).observe(footer);
 })();
