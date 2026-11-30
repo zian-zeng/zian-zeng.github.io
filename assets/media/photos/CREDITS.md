@@ -115,3 +115,9 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Licence: free to use under the Unsplash License
 - Files: `sky-core-*`
 - Edits: resized to 3840, 2560, 1920, 1600 px wide.
+
+## Record player (the floating music button)
+
+- Photograph: a light-wood turntable seen from above, supplied by the site owner
+- Files: `assets/media/music-ui/turntable-*`
+- Edits: cut out from its white background; the record separated so that its label can turn, with the light on the vinyl kept still (`diagram_lab/tools/turntable_layers.py`).

@@ -120,23 +120,10 @@
   // place, on a page without one)
   const fab = trigger('fab', false);
   fab.classList.add('bgm-fab');
-  // a record, drawn in vectors so it stays sharp at any size: a black disc with fine grooves, a coloured label (gold for
-  // the classical list, blue for the modern) printed with the site's monogram; it turns at 33 1/3 while a piece plays,
-  // under a reflection that stays still, as light on a real record does
-  fab.innerHTML = '<span class="bgm-vinyl" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><defs>' +
-    '<radialGradient id="bgm-vinyl-disc" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b3b3e"/><stop offset=".34" stop-color="#1c1c1f"/><stop offset=".94" stop-color="#111113"/><stop offset="1" stop-color="#34343a"/></radialGradient>' +
-    '<radialGradient id="bgm-vinyl-classical" cx="43" cy="40" r="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFE7A6"/><stop offset=".5" stop-color="#EDB24A"/><stop offset="1" stop-color="#B9681D"/></radialGradient>' +
-    '<radialGradient id="bgm-vinyl-modern" cx="43" cy="40" r="25" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#B5DDF7"/><stop offset=".5" stop-color="#4B8CC4"/><stop offset="1" stop-color="#21466F"/></radialGradient>' +
-    '</defs><g class="bgm-vinyl__disc">' +
-    '<circle cx="50" cy="50" r="49.5" fill="url(#bgm-vinyl-disc)"/>' +
-    '<g fill="none" stroke="#fff" stroke-width=".45">' + [46, 43, 40, 37, 34, 31, 28].map((r, i) => `<circle cx="50" cy="50" r="${r}" stroke-opacity="${i % 2 ? '.05' : '.1'}"/>`).join('') + '</g>' +
-    '<circle class="bgm-vinyl__label" cx="50" cy="50" r="21"/>' +
-    '<circle cx="50" cy="50" r="21" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".7"/>' +
-    '<circle class="bgm-vinyl__ring" cx="50" cy="50" r="17.6" fill="none" stroke-width=".45"/>' +
-    '<g class="bgm-vinyl__ink" transform="translate(46.2 33) scale(.132)"><path d="M0 0H57.5V2.3H0Z"/><path d="M0 57.424H57.5V60H0Z"/><path d="M34.6 2.28H44L9.4 57.444H0Z"/><path d="M55 2.28H57.5L16 57.444H13.5Z"/><path d="M0 0V14.4H2.76C2.76 6.48 5.544 2.3 12.32 2.3V0Z"/><path d="M57.5 60V43.8H54.74C54.74 52.71 51.56 57.424 44.3 57.424V60Z"/></g>' +
-    '<path class="bgm-vinyl__print" d="M38.6 56.6A12 12 0 0 0 61.4 56.6" fill="none" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="3.4 1.5 5.2 1.5 2.6 1.5 4.4 30"/>' +
-    '<circle cx="50" cy="50" r="2.3" fill="#F4F1EA"/><circle cx="50" cy="50" r="2.3" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/>' +
-    '</g></svg><span class="bgm-vinyl__sheen"></span></span>';
+  // the record player from the owner's photograph (diagram_lab/tools/turntable_layers.py): the deck, cut out; the record,
+  // of which only the label visibly turns (its vinyl is rebuilt as rings); the light on the vinyl, still, screened over it;
+  // and the spindle and tonearm on top. The images and the record's place come from build_site.py (content/turntable.json)
+  fab.innerHTML = '<span class="bgm-deck" aria-hidden="true"><span class="bgm-deck__rec"><span class="bgm-deck__disc"></span><span class="bgm-deck__sheen"></span></span><span class="bgm-deck__cap"></span></span>';
   root.appendChild(fab);
   if (!document.querySelector('.to-top')) root.classList.add('is-solo');
   document.body.appendChild(root);

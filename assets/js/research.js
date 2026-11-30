@@ -785,7 +785,7 @@
 })();
 
 // Floating "back to top" (and the music button that stands above it): shown as soon as the page starts to move (about
-// one turn of the wheel, by which time the first screen's controls in that corner have moved up and out of the way),
+// one and a half turns of the wheel, by which time the first screen's controls in that corner have moved up and out of the way),
 // hidden again at the footer (which has its own "Back to top" link).
 (() => {
   'use strict';
@@ -795,8 +795,8 @@
   let moved = false;
   let footerInView = false;
   const update = () => button.classList.toggle('is-visible', moved && !footerInView);
-  // (a phone's first screen ends in the reel's controls, right in that corner: a little more scroll clears them)
-  const onScroll = () => { const m = window.scrollY > (window.innerWidth < 768 ? 170 : 120); if (m !== moved) { moved = m; update(); } };
+  // (the first screen ends in the reel's controls, in that corner: 170 px of scroll takes them clear of the record player)
+  const onScroll = () => { const m = window.scrollY > 170; if (m !== moved) { moved = m; update(); } };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   if (footer && 'IntersectionObserver' in window) new IntersectionObserver(([entry]) => { footerInView = entry.isIntersecting; update(); }).observe(footer);
