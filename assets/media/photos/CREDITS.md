@@ -12,7 +12,7 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `greenridge-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens and the phone version of the paper screens.
 
-## First screen: autumn valley in mist
+## First screen, and the undergraduate projects: autumn valley in mist
 
 - Photographer: martin bennie on Unsplash
 - Photo page: <https://unsplash.com/photos/a-view-of-a-mountain-range-and-clouds-from-above-oJxoDn1NfZQ>
@@ -20,7 +20,7 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `autumnmist-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
 
-## First screen: the blue range, full and rising out of the paper
+## First screen, and the opening of Selected builds: the blue range, full and rising out of the paper
 
 - Photographer: Tobias Rademacher on Unsplash
 - Photo page: <https://unsplash.com/photos/black-and-white-mountains-under-white-sky-during-daytime-NuBvAE6VfSM>
@@ -28,7 +28,7 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `layers-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens and the phone version of the paper screens.
 
-## First screen: coastal dunes at sunset
+## First screen, and behind the Aristotle quote under it: coastal dunes at sunset
 
 - Photographer: Petr Vyšohlíd on Unsplash
 - Photo page: <https://unsplash.com/photos/coastal-dunes-and-beach-at-sunset-9fqwGqGLUxc>
@@ -36,7 +36,7 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `dunes-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
 
-## First screen: the Alps at dusk
+## First screen, and the featured paper: the Alps at dusk
 
 - Photographer: Sam Ferrara on Unsplash
 - Photo page: <https://unsplash.com/photos/aerial-photo-of-foggy-mountains-1527pjeb6jg>
@@ -44,7 +44,7 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `summit-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
 
-## First screen: the Main Reading Room of the Library of Congress
+## First screen, and the opening of Publications: the Main Reading Room of the Library of Congress
 
 - Photographer: Thai Tong on Unsplash
 - Photo page: <https://unsplash.com/photos/grand-interior-of-a-library-with-ornate-dome-and-seating-KAebIWMbXEI>
@@ -60,21 +60,13 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Files: `blueridges-*`
 - Edits: resized to 5200, 3840, 2560, 1920 px wide; cropped for phone screens.
 
-## First screen: a forest lake in mist
+## First screen, and About: a forest lake in mist
 
 - Photographer: Sergey Pesterev on Unsplash
 - Photo page: <https://unsplash.com/photos/green-trees-near-lake-under-white-clouds-and-blue-sky-during-daytime-jWD3o-Ht8ZA>
 - Licence: free to use under the Unsplash License
 - Files: `lakeforest-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
-
-## The ink chapter under the first screen (shown in black and white, as a handscroll)
-
-- Photographer: yanhui xue on Unsplash
-- Photo page: <https://unsplash.com/photos/misty-karst-mountains-and-a-river-winding-through-a-valley-GFaXCBLqiRI>
-- Licence: free to use under the Unsplash License
-- Files: `ink-valley-*`
-- Edits: resized to 4080, 3000, 2000, 1280 px wide; stored in black and white.
 
 ## Between Selected builds and About (shown almost in black and white)
 
@@ -98,14 +90,6 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Photo page: <https://unsplash.com/photos/sunrise-over-a-wide-river-with-karst-mountains-h2Y67piNVH0>
 - Licence: free to use under the Unsplash License
 - Files: `riverdawn-*`
-- Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
-
-## The opening of Selected builds
-
-- Photographer: shraga kopstein on Unsplash
-- Photo page: <https://unsplash.com/photos/a-large-structure-with-many-fans-QiJATMFWIPY>
-- Licence: free to use under the Unsplash License
-- Files: `dishes-*`
 - Edits: resized to 3840, 2560, 1920, 1600, 1280 px wide; cropped for phone screens.
 
 ## The hackathon card

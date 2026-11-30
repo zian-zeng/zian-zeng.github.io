@@ -494,4 +494,91 @@
     if (img && !img.complete) img.addEventListener('load', placePole, { once: true });
     placePole();
   }
+
+  // ------------------------------------------------------------------------------------------------ photographs ahead
+  // The photographs that open sections are large. Each is fetched and decoded while the reader is still about two
+  // screens away, so it is ready to paint when it arrives: the page never pauses to unpack it, and the words over it
+  // arrive on time.
+  const ahead = $$('.chapter-photo img, .paper-feature__photo img, .opener-photo img, .about-scene img');
+  if (ahead.length && 'IntersectionObserver' in window) {
+    const near = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      near.unobserve(e.target);
+      const img = e.target;
+      img.loading = 'eager';
+      if (img.decode) img.decode().catch(() => { /* not decodable yet: it will simply paint when loaded */ });
+    }), { rootMargin: '200% 0px 200% 0px' });
+    ahead.forEach(img => near.observe(img));
+  }
+
+  // ------------------------------------------------------------------------------------------------ the map's comet
+  // The comet runs the episode ring (map.css: rm-orbit, one lap in 46s, clockwise from Act at 45°), and the panel
+  // follows it: as the comet passes a question's name on the ring, that question is selected, through its own tab
+  // (as the map's diagram regions do). A visitor's own choice moves the comet to that name, so the two always agree.
+  // While the pointer rests on the panel, or keyboard focus is inside the map, the comet holds; the map's pause
+  // button stops it. Only where chart and panel stand side by side: stacked (phones), the panel is out of the
+  // comet's sight, and a panel that changed by itself would move the page under the reader.
+  const atlasEl = $('#research-map .rm-atlas');
+  const orbitEl = atlasEl && $('.rm-orbit', atlasEl);
+  const chartEl = atlasEl && $('[data-rm-chart]', atlasEl);
+  const panelEl = atlasEl && $('#atlas-panel', atlasEl);
+  const ringTabs = atlasEl ? $$('.rm-tab[data-phase][data-rm-angle]', atlasEl).map(el => ({ el, phase: el.dataset.phase, angle: +el.dataset.rmAngle })).sort((a, b) => a.angle - b.angle) : [];
+  if (atlasEl && orbitEl && chartEl && panelEl && ringTabs.length === 3 && orbitEl.getAnimations) {
+    const LAP = 46000;
+    const FROM = 45;
+    const lap = () => orbitEl.getAnimations().find(a => a.animationName === 'rm-orbit') || null;
+    const within = t => ((t % LAP) + LAP) % LAP;
+    const angleOf = a => (FROM + 360 * within(a.currentTime || 0) / LAP) % 360;
+    const phaseAt = angle => {
+      let found = ringTabs[ringTabs.length - 1];
+      ringTabs.forEach(t => { if (angle >= t.angle) found = t; });
+      return found.phase;
+    };
+    const sideBySide = () => {
+      const c = chartEl.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
+      return p.width > 0 && p.left >= c.right - 4;
+    };
+    let expected = null;
+    const choose = phase => {
+      const tab = document.getElementById('tab-' + phase);
+      if (!tab || tab.getAttribute('aria-selected') === 'true') return;
+      expected = phase;
+      tab.click();
+    };
+    // a visitor's choice: the comet appears just past that name and goes on from there
+    const moveTo = phase => {
+      const a = lap();
+      const t = ringTabs.find(x => x.phase === phase);
+      if (!a || !t) return;
+      const now = a.currentTime || 0;
+      const target = ((t.angle + 3 - FROM + 360) % 360) / 360 * LAP;
+      const here = within(now);
+      a.currentTime = now - here + target + (target < here ? LAP : 0);
+      if (orbitEl.animate && motion) orbitEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, easing: 'ease-out' });
+    };
+    new MutationObserver(() => {
+      const phase = atlasEl.dataset.phase;
+      if (phase === expected) { expected = null; return; }
+      expected = null;
+      moveTo(phase);
+    }).observe(atlasEl, { attributes: true, attributeFilter: ['data-phase'] });
+    // hold while the reader rests on the panel, or moves through the map with the keyboard
+    let overPanel = false;
+    const keyboardInside = () => {
+      const el = document.activeElement;
+      try { return !!el && el !== document.body && atlasEl.contains(el) && el.matches(':focus-visible'); } catch (e) { return false; }
+    };
+    const hold = () => atlasEl.classList.toggle('dl-hold', overPanel || keyboardInside());
+    panelEl.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { overPanel = true; hold(); } });
+    panelEl.addEventListener('pointerleave', () => { overPanel = false; hold(); });
+    atlasEl.addEventListener('focusin', hold);
+    atlasEl.addEventListener('focusout', () => setTimeout(hold, 0));
+    const follow = () => {
+      if (document.hidden) return;
+      const a = lap();
+      if (!a || a.playState !== 'running' || atlasEl.classList.contains('dl-hold') || atlasEl.classList.contains('rm-paused') || !sideBySide()) return;
+      choose(phaseAt(angleOf(a)));
+    };
+    setInterval(follow, 200);
+  }
 })();
