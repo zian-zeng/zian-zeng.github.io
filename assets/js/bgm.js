@@ -18,7 +18,11 @@
   const ss = storage('sessionStorage'), ls = storage('localStorage');
   const read = (s, k) => { try { return s ? JSON.parse(s.getItem(k) || 'null') : null; } catch (e) { return null; } };
   const write = (s, k, v) => { try { if (s) s.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
-  const S_KEY = 'zz-bgm-visit', L_KEY = 'zz-bgm';
+  // the remembered volume has a new name: a level saved under the first, louder default (0.6) is not carried over
+  const S_KEY = 'zz-bgm-visit', L_KEY = 'zz-bgm-v2';
+  // quiet by default: a soundtrack under the page, like music under a show (0.2 = 14 dB below the files' own level,
+  // about -34 LUFS); the visitor can raise it with the slider
+  const QUIET = 0.2;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const time = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -40,8 +44,9 @@
   const st = saved && NAMES.includes(saved.list) && NAMES.every(n => isOrder(saved.order && saved.order[n], DATA.lists[n].tracks.length)
     && Number.isInteger(saved.pos && saved.pos[n]) && saved.pos[n] >= 0 && saved.pos[n] < DATA.lists[n].tracks.length) ? saved : fresh();
   const prefs = read(ls, L_KEY) || {};
-  let volume = typeof prefs.volume === 'number' ? clamp(prefs.volume, 0, 1) : 0.6;
-  let lastLoud = volume || 0.6;
+  try { if (ls) ls.removeItem('zz-bgm'); } catch (e) { /* blocked */ }
+  let volume = typeof prefs.volume === 'number' ? clamp(prefs.volume, 0, 1) : QUIET;
+  let lastLoud = volume || QUIET;
 
   const tracks = name => DATA.lists[name || st.list].tracks;
   const track = () => tracks()[st.order[st.list][st.pos[st.list]]];
@@ -457,7 +462,7 @@
   };
   if (vol) {
     vol.addEventListener('input', () => setVolume(vol.value / 100));
-    $('.bgm-mute').addEventListener('click', () => setVolume(volume > 0 ? 0 : (lastLoud || 0.6)));
+    $('.bgm-mute').addEventListener('click', () => setVolume(volume > 0 ? 0 : (lastLoud || QUIET)));
     showVolume();
   }
 
