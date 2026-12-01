@@ -39,7 +39,7 @@
   const fresh = () => ({
     list: NAMES.includes(DATA.default) ? DATA.default : NAMES[0],
     order: Object.fromEntries(NAMES.map(n => [n, shuffle(DATA.lists[n].tracks.length)])),
-    pos: Object.fromEntries(NAMES.map(n => [n, 0])), t: 0, paused: false
+    pos: Object.fromEntries(NAMES.map(n => [n, 0])), t: 0, paused: false, repeat: false
   });
   const st = saved && NAMES.includes(saved.list) && NAMES.every(n => isOrder(saved.order && saved.order[n], DATA.lists[n].tracks.length)
     && Number.isInteger(saved.pos && saved.pos[n]) && saved.pos[n] >= 0 && saved.pos[n] < DATA.lists[n].tracks.length) ? saved : fresh();
@@ -55,6 +55,8 @@
   // ---- the audio element (iOS leaves the volume to the hardware buttons: the slider is left out there)
   const audio = new Audio();
   audio.preload = 'none';
+  st.repeat = st.repeat === true;          // repeat one piece: kept for the visit, like the order and a pause
+  audio.loop = st.repeat;
   audio.volume = 0.5;
   const volumeWorks = Math.abs(audio.volume - 0.5) < 0.01;
   audio.volume = volume;
@@ -65,6 +67,7 @@
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="5.5" width="3.4" height="13" rx=".9" fill="currentColor"/><rect x="13.6" y="5.5" width="3.4" height="13" rx=".9" fill="currentColor"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6.6v10.8a.55.55 0 0 0 .85.46l8.1-5.4a.55.55 0 0 0 0-.92l-8.1-5.4A.55.55 0 0 0 6 6.6Z" fill="currentColor"/><rect x="16.2" y="6" width="2.2" height="12" rx=".8" fill="currentColor"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6.6v10.8a.55.55 0 0 1-.85.46l-8.1-5.4a.55.55 0 0 1 0-.92l8.1-5.4a.55.55 0 0 1 .85.46Z" fill="currentColor"/><rect x="5.6" y="6" width="2.2" height="12" rx=".8" fill="currentColor"/></svg>',
+    loop: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 11.2V9.6a2.6 2.6 0 0 1 2.6-2.6h9.4M15.2 4.6 17.6 7l-2.4 2.4M18.5 12.8v1.6a2.6 2.6 0 0 1-2.6 2.6H6.5M8.8 19.4 6.4 17l2.4-2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.3 10.9 12.4 10.2V14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     vol: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 9.5h3l4.2-3.6a.5.5 0 0 1 .8.4v11.4a.5.5 0 0 1-.8.4L7.5 14.5h-3a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5Z" fill="currentColor"/><path class="bgm-vol__w1" d="M15.4 9.3a3.6 3.6 0 0 1 0 5.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="bgm-vol__w2" d="M17.8 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="bgm-vol__x" d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
   };
@@ -105,6 +108,7 @@
           `<button type="button" class="bgm-icon bgm-prev" aria-label="Previous piece">${ICON.prev}</button>` +
           `<button type="button" class="bgm-play" aria-label="Play">${ICON.play}${ICON.pause}</button>` +
           `<button type="button" class="bgm-icon bgm-next" aria-label="Next piece">${ICON.next}</button>` +
+          `<button type="button" class="bgm-icon bgm-loop" aria-pressed="false" aria-label="Repeat this piece" title="Repeat this piece">${ICON.loop}</button>` +
           (volumeWorks ? `<span class="bgm-vol"><button type="button" class="bgm-icon bgm-mute" aria-label="Mute">${ICON.vol}</button>` +
             '<input class="bgm-volume" type="range" min="0" max="100" step="1" aria-label="Volume"></span>' : '') +
         '</div></div>' +
@@ -130,7 +134,7 @@
   const $ = s => root.querySelector(s);
   const panel = $('.bgm-panel'), peekBox = $('.bgm-peek'), list = $('.bgm-list'), seek = $('.bgm-seek'), vol = $('.bgm-volume');
   const playButtons = [...root.querySelectorAll('.bgm-play, .bgm-peek__play')];
-  const ours = el => root.contains(el) || triggers.some(b => b.contains(el));
+  const ours = el => root.contains(el) || triggers.some(b => b.contains(el)) || !!(el instanceof Element && el.closest('[data-bgm-switch]'));
 
   // ---- what is shown: playing, paused, or waiting for the visitor's first gesture
   let started = false;      // the music has played on this page
@@ -156,6 +160,7 @@
     $('.bgm-peek__text small').textContent = subline(t);
     $('.bgm-times__dur').textContent = time(t.dur);
     root.dataset.list = st.list;
+    document.documentElement.dataset.bgmList = st.list;
     for (const b of root.querySelectorAll('.bgm-switch__opt')) {
       const on = b.dataset.list === st.list;
       b.setAttribute('aria-checked', String(on));
@@ -398,6 +403,21 @@
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
   for (const b of playButtons) b.addEventListener('click', toggle);
   $('.bgm-next').addEventListener('click', () => next());
+  // repeat one: the piece plays again from its start instead of giving way to the next (next and previous still move on)
+  const loopButton = $('.bgm-loop');
+  const showRepeat = () => { loopButton.setAttribute('aria-pressed', String(st.repeat)); root.classList.toggle('is-repeat', st.repeat); };
+  loopButton.addEventListener('click', () => { st.repeat = !st.repeat; audio.loop = st.repeat; showRepeat(); save(); });
+  showRepeat();
+  // a cue elsewhere on the page (About: "Play the Modern list") switches the player to that list and plays it
+  for (const cue of document.querySelectorAll('[data-bgm-switch]')) {
+    if (!NAMES.includes(cue.dataset.bgmSwitch)) continue;
+    cue.hidden = false;
+    cue.addEventListener('click', () => {
+      const name = cue.dataset.bgmSwitch;
+      if (name !== st.list) go(name, st.pos[name]);
+      else if (audio.paused) play(250);
+    });
+  }
   $('.bgm-peek__next').addEventListener('click', () => next());
   $('.bgm-prev').addEventListener('click', prev);
   for (const b of root.querySelectorAll('.bgm-switch__opt')) b.addEventListener('click', () => switchTo(b.dataset.list));

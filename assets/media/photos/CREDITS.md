@@ -121,3 +121,12 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 - Photograph: a light-wood turntable seen from above, supplied by the site owner
 - Files: `assets/media/music-ui/turntable-*`
 - Edits: cut out from its white background; the record separated so that its label can turn, with the light on the vinyl kept still (`diagram_lab/tools/turntable_layers.py`).
+
+## About: Off the clock
+
+The view through the window and the three mounted prints (`assets/media/hobbies/*`, made by `diagram_lab/tools/hobby_images.py`), each cropped square:
+
+- Through the window: a Martin in a meadow, Sergei Sushchik on Unsplash, <https://unsplash.com/photos/Dyo5xZX687M> (Unsplash License)
+- Taiji: a brush-ink yin-yang, supplied by the site owner (laid on paper-coloured ground)
+- Iaido: a katana on its stand in window light, supplied by the site owner
+- Pickleball: balls and paddles on a court, Pexels, <https://www.pexels.com/photo/36513707/> (Pexels License)

@@ -3173,6 +3173,9 @@ html.overture .bgm-peek { visibility: hidden !important; }
 .bgm-play:active { transform: scale(.95); }
 .bgm-play svg { width: 22px; height: 22px; }
 .bgm-vol { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.bgm-loop { position: relative; }
+.bgm-loop[aria-pressed="true"] { color: var(--accent); background: rgb(85 96 43 / .12); }
+.bgm-loop[aria-pressed="true"]::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .bgm[data-volume="mute"] :is(.bgm-vol__w1, .bgm-vol__w2), .bgm[data-volume="low"] .bgm-vol__w2, .bgm:not([data-volume="mute"]) .bgm-vol__x { display: none; }
 
 /* the two sliders (position, volume): a hairline track that fills with olive; the knob shows on hover or focus */
@@ -3220,29 +3223,18 @@ html.overture .bgm-peek { visibility: hidden !important; }
    shows and, on a page without one, stays in its place. While a piece plays its record turns at 33 1/3. It opens the
    panel upward, and on hover the capsule names the piece beside it. */
 .nav-music.bgm-fab {
-  position: fixed; z-index: 40; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 64px);
-  display: block; gap: 0; width: 92px; height: auto; padding: 0; border-radius: 6px; color: var(--fg);
-  background: none; box-shadow: none;
+  position: fixed; z-index: 40; display: block; gap: 0; padding: 0; color: var(--fg);
   opacity: 0; visibility: hidden; transform: scale(.8); transform-origin: 50% 100%;
-  transition: opacity .42s var(--ease-quint), transform .42s var(--ease-quint), visibility 0s linear .42s;
+  transition: opacity .42s var(--ease-quint), transform .42s var(--ease-quint), visibility 0s linear .42s, box-shadow .3s linear;
 }
 .to-top.is-visible ~ .bgm .bgm-fab, .bgm.is-solo .bgm-fab {
   opacity: 1; visibility: visible; transform: none;
-  transition: opacity .42s var(--ease-quint), transform .42s var(--ease-quint), visibility 0s;
+  transition: opacity .42s var(--ease-quint), transform .42s var(--ease-quint), visibility 0s, box-shadow .3s linear;
 }
-.bgm.is-solo .bgm-fab { bottom: max(24px, env(safe-area-inset-bottom)); }
 .nav-music.bgm-fab:focus-visible { outline-offset: 3px; }
 /* the turntable (the owner's photograph, cut out): the deck; the record, whose label turns; the light on the vinyl, which
-   stays still over it; the spindle and the tonearm on top. Its shadow is drawn here, from its own outline. */
-.bgm-deck {
-  position: relative; display: block; width: 100%; background: center / 100% 100% no-repeat;
-  filter: drop-shadow(0 1px 1.5px rgb(46 28 12 / .28)) drop-shadow(0 7px 9px rgb(46 28 12 / .22));
-  transition: transform .35s var(--ease-quint), filter .35s linear;
-}
-.nav-music.bgm-fab:is(:hover, :focus-visible) .bgm-deck, .bgm.is-open.is-up .bgm-deck {
-  transform: translateY(-2px) scale(1.04);
-  filter: drop-shadow(0 2px 2px rgb(46 28 12 / .3)) drop-shadow(0 12px 14px rgb(46 28 12 / .26));
-}
+   stays still over it; the spindle and the tonearm on top */
+.bgm-deck { position: relative; display: block; width: 100%; background: center / 100% 100% no-repeat; }
 .bgm-deck__rec { position: absolute; }
 .bgm-deck__disc, .bgm-deck__sheen { position: absolute; inset: 0; border-radius: 50%; background: center / 100% 100% no-repeat; }
 .bgm-deck__disc { animation: bgm-spin 1.8s linear infinite; animation-play-state: paused; }
@@ -3256,21 +3248,50 @@ html[data-bgm="playing"] .bgm-deck__disc { animation-play-state: running; }
 .bgm.is-up .bgm-peek { top: var(--bgm-py, auto); transform: translateX(8px); }
 .bgm.is-up.is-peek:not(.is-open) .bgm-peek { transform: none; }
 
-/* back to top and the music button stand in the page's right margin, just outside the text column (a wide screen
-   no longer sends them to its far corner), and a little higher on a tall screen */
-@media (min-width: 768px) {
-  .to-top { right: max(24px, env(safe-area-inset-right), calc((100% - var(--shell, 1600px)) / 2 - 72px)); }
-  /* the deck (92 px) is centred over back to top (52 px), so on a wide screen it too stays in the margin */
-  .nav-music.bgm-fab { right: max(10px, env(safe-area-inset-right), calc((100% - var(--shell, 1600px)) / 2 - 96px)); }
-  .to-top { bottom: max(24px, env(safe-area-inset-bottom), 3.4vh); }
-  .nav-music.bgm-fab { bottom: calc(max(24px, env(safe-area-inset-bottom), 3.4vh) + 64px); }
-  .bgm.is-solo .bgm-fab { bottom: max(24px, env(safe-area-inset-bottom), 3.4vh); }
+/* ---- the dock: back to top and the turntable as one matched pair. One width (they form a single column, sharing both
+   edges), one height (the turntable photograph's proportion), one corner radius, one edge and one shadow, a 12 px gap;
+   back to top in frosted glass, its scroll progress a hairline along its foot. On a wide screen the column stands
+   24 px outside the text, not in the window's far corner, and a little higher on a tall screen. */
+:root {
+  /* below 1824 px the page's side margin (64 px) is too narrow for 64 px tiles beside the text: they are 52 px there,
+     8 px from the window's edge, clear of the text; from 1824 px they are 64 px and stand 24 px outside the text */
+  --dock-w: 52px; --dock-h: calc(var(--dock-w) * 1313 / 1537); --dock-gap: 10px; --dock-r: 9px;
+  --dock-right: max(8px, env(safe-area-inset-right), calc((100% - var(--shell, 1600px)) / 2 - var(--dock-w) - 24px));
+  --dock-bottom: max(24px, env(safe-area-inset-bottom), 3.4vh);
+  --dock-edge: inset 0 0 0 1px rgb(30 36 32 / .14);
+  --dock-shadow: 0 1px 2px rgb(30 36 32 / .1), 0 10px 22px -8px rgb(30 36 32 / .34);
+  --dock-shadow-up: 0 2px 3px rgb(30 36 32 / .12), 0 16px 28px -10px rgb(30 36 32 / .42);
 }
-@media (max-width: 767px) {
-  .nav-music.bgm-fab { width: 80px; height: auto; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); }
-  .bgm.is-solo .bgm-fab { bottom: max(16px, env(safe-area-inset-bottom)); }
-  .bgm.is-up .bgm-panel { max-height: calc(100svh - var(--bgm-b, 150px) - 66px); }
+@media (min-width: 1824px) { :root { --dock-w: 64px; --dock-gap: 12px; --dock-r: 10px; } }
+@media (max-width: 767px) { :root { --dock-right: max(12px, env(safe-area-inset-right)); --dock-bottom: max(16px, env(safe-area-inset-bottom)); } }
+.to-top, .nav-music.bgm-fab { right: var(--dock-right); width: var(--dock-w); border-radius: var(--dock-r); }
+.to-top {
+  bottom: var(--dock-bottom); height: var(--dock-h);
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--dock-edge), var(--dock-shadow); transform-origin: 50% 100%;
 }
+.to-top svg { width: 22px; height: 22px; }
+.to-top.is-visible:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--accent-2), var(--dock-shadow-up); }
+/* the scroll progress: a hairline along the foot, filling left to right (in place of the round button's ring) */
+.to-top::before, .to-top::after {
+  content: ""; position: absolute; inset: auto calc(var(--dock-w) * .22) calc(var(--dock-w) * .125); height: 2px; border-radius: 2px; pointer-events: none; opacity: 0;
+  -webkit-mask: none; mask: none;
+}
+.to-top::before { z-index: 1; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.to-top::after { background: rgb(30 36 32 / .12); }
+@supports (animation-timeline: scroll()) {
+  html.js-motion .to-top::before { opacity: 1; animation: progress linear both; animation-timeline: scroll(root); }
+  html.js-motion .to-top::after { opacity: 1; }
+}
+.nav-music.bgm-fab {
+  bottom: calc(var(--dock-bottom) + var(--dock-h) + var(--dock-gap)); height: var(--dock-h);
+  overflow: hidden; background: #D8B98C; box-shadow: var(--dock-shadow);
+}
+.nav-music.bgm-fab::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--dock-edge); pointer-events: none; }
+.to-top.is-visible ~ .bgm .bgm-fab:is(:hover, :focus-visible), .to-top.is-visible ~ .bgm.is-open.is-up .bgm-fab,
+.bgm.is-solo .bgm-fab:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: var(--dock-shadow-up); }
+.bgm.is-solo .bgm-fab { bottom: var(--dock-bottom); }
+@media (max-width: 767px) { .bgm.is-up .bgm-panel { max-height: calc(100svh - var(--bgm-b, 150px) - 66px); } }
 
 /* the bar: every item the same distance from the next, and the name and "Let's connect" that same distance in from
    the capsule's ends: s = (capsule width - the items' own widths) / 8, with the items' widths measured at each
@@ -3305,3 +3326,150 @@ html[data-bgm="playing"] .bgm-deck__disc { animation-play-state: running; }
   color: var(--photo-fg, #fff); text-shadow: 0 1px 14px rgb(0 0 0 / .45); text-wrap: balance;
 }
 
+/* the cue that switches the player to the Modern list (in About's Off the clock) */
+.about-music__cue {
+  display: flex; align-items: center; gap: 10px; margin: 16px 0 0; padding: 0 0 4px; border: 0; background: none; cursor: pointer;
+  font: var(--w-ui) 12px/1.2 var(--sans); font-stretch: 112%; letter-spacing: .16em; text-transform: uppercase; color: var(--fg);
+  background: linear-gradient(var(--fg), var(--fg)) 0 100% / 100% 1px no-repeat; transition: color .24s linear, background-size .32s var(--ease-quint);
+}
+.about-music__cue[hidden] { display: none; }
+.about-music__cue .bgm-bars { height: 12px; gap: 2px; color: var(--accent); }
+.about-music__cue .bgm-bars i { width: 2px; }
+.about-music__cue:is(:hover, :focus-visible) { color: var(--accent); }
+html[data-bgm="playing"][data-bgm-list="modern"] .about-music__cue .bgm-bars i { animation: bgm-bar 1.05s ease-in-out -.2s infinite alternate; }
+html[data-bgm="playing"][data-bgm-list="modern"] .about-music__cue .bgm-bars i:nth-child(2) { animation-duration: .82s; animation-delay: -.55s; }
+html[data-bgm="playing"][data-bgm-list="modern"] .about-music__cue .bgm-bars i:nth-child(3) { animation-duration: 1.27s; animation-delay: -.1s; }
+html[data-bgm="playing"][data-bgm-list="modern"] .about-music__cue .bgm-bars i:nth-child(4) { animation-duration: .94s; animation-delay: -.75s; }
+
+/* ====================================================================================================================
+   ABOUT: OFF THE CLOCK
+   The last row of About: music, martial arts and pickleball. At the left a square window with a cross, and through it
+   a Martin guitar standing in a meadow: the picture sits behind the frame and its mullions (they cast a soft shadow on
+   the glass) and drifts a little as the page moves, so it reads as a view through a window; a faint reflection crosses
+   the glass. On the frame's top right corner, a seal that turns slowly and, pressed, switches the player to the
+   Modern list. At the right the heading and an index of three, hairline-ruled; martial arts and pickleball each carry
+   small mounted prints (a cream mat, a hairline, a caption) that lift when their entry is pointed at. On a phone: the
+   heading, the window, then the index.
+   ==================================================================================================================== */
+.off-clock {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter);
+  margin-top: clamp(72px, 9svh, 140px); padding-top: clamp(36px, 4.6svh, 64px); border-top: 1px solid var(--rule);
+}
+@media (min-width: 1024px) { #about .off-clock { grid-row: 4; } }
+.oc-head { grid-column: 7 / 13; grid-row: 1; align-self: end; }
+.oc-head .eyebrow { color: var(--accent); }
+.oc-head h3 {
+  margin: 14px 0 0; font-family: var(--caps); font-weight: 400; font-size: clamp(26px, 2.3vw, 44px); line-height: 1.08;
+  letter-spacing: .03em; text-transform: uppercase; color: var(--fg);
+}
+.oc-head h3 em { font-family: var(--italic); font-style: italic; font-weight: 300; text-transform: none; letter-spacing: -.01em; }
+
+/* the window */
+.oc-art { grid-column: 1 / 6; grid-row: 1 / 3; align-self: center; container-type: inline-size; }
+.oc-frame { --aw: min(100cqi, 62svh, 600px); --fw: calc(var(--aw) * .026); --mw: calc(var(--aw) * .019); position: relative; width: var(--aw); }
+.oc-window {
+  position: relative; isolation: isolate; aspect-ratio: 1; border-radius: 6px;
+  background: linear-gradient(155deg, #F7F2E8 0%, #ECE4D4 55%, #E2D8C5 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 0 0 1px rgb(30 36 32 / .06),
+              0 2px 4px rgb(30 36 32 / .08), 0 34px 70px -34px rgb(30 36 32 / .45);
+}
+.oc-view { position: absolute; inset: var(--fw); overflow: hidden; border-radius: 2px; background: var(--bg-2); }
+.oc-view::after { /* the frame's inner edge: a shadow on the glass under its top and its left */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 5px 9px -4px rgb(30 36 32 / .42), inset 5px 0 9px -5px rgb(30 36 32 / .26), inset 0 0 0 1px rgb(30 36 32 / .14);
+}
+.oc-view picture, .oc-view img { display: block; width: 100%; height: 100%; }
+.oc-view img { object-fit: cover; transform: scale(1.08); }
+@supports (animation-timeline: view()) {
+  html.js-motion .oc-view img { animation: oc-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+}
+@keyframes oc-drift { from { transform: translateY(-2.5%) scale(1.08); } to { transform: translateY(2.5%) scale(1.08); } }
+.oc-glass { /* a faint reflection on the glass, drifting as the page moves */
+  position: absolute; inset: var(--fw); z-index: 2; pointer-events: none; border-radius: 2px; mix-blend-mode: screen;
+  background: linear-gradient(118deg, transparent 0 36%, rgb(255 255 255 / .22) 45%, rgb(255 255 255 / .07) 51%, transparent 59% 100%) 70% 0 / 230% 100% no-repeat;
+}
+@supports (animation-timeline: view()) {
+  html.js-motion .oc-glass { animation: oc-sheen linear both; animation-timeline: view(); animation-range: cover 10% cover 90%; }
+}
+@keyframes oc-sheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+/* the cross: in front of the view, lit from the top left; one shadow for both bars, so the crossing stays clean */
+.oc-bars { position: absolute; inset: var(--fw); z-index: 3; pointer-events: none; filter: drop-shadow(2px 3px 4px rgb(30 36 32 / .36)); }
+.oc-bars i { position: absolute; border-radius: 1px; }
+.oc-bars i:first-child { top: 0; bottom: 0; left: 50%; width: var(--mw); translate: -50% 0; background: linear-gradient(90deg, #FBF7EF, #ECE3D3 55%, #DCD0BA); }
+.oc-bars i:last-child { left: 0; right: 0; top: 50%; height: var(--mw); translate: 0 -50%; background: linear-gradient(180deg, #FBF7EF, #ECE3D3 55%, #DCD0BA); }
+
+/* the seal on the frame's top right corner, clear of the guitar: a ring of words that turns, a dark core with a play
+   mark (bars while the Modern list plays) */
+.oc-badge {
+  --bw: clamp(100px, 7vw, 124px);
+  position: absolute; top: calc(var(--bw) * -.36); right: calc(var(--bw) * -.36); z-index: 3;
+  display: grid; place-items: center; width: var(--bw); height: var(--bw); padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  color: var(--fg); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .75), 0 12px 30px -10px rgb(30 36 32 / .38);
+  transition: scale .4s var(--ease-quint), box-shadow .3s linear;
+}
+.oc-badge[hidden] { display: none; }
+.oc-badge > * { grid-area: 1 / 1; }
+.oc-badge__ring { width: 100%; height: 100%; animation: oc-turn 22s linear infinite; }
+.oc-badge__ring text { font: 500 9.2px var(--mono); letter-spacing: .14em; text-transform: uppercase; fill: currentColor; }
+.oc-badge__core {
+  display: grid; place-items: center; width: 42%; height: 42%; border-radius: 50%;
+  background: var(--btn-bg); color: var(--btn-fg); box-shadow: 0 6px 16px rgb(30 36 32 / .28); transition: background-color .25s linear;
+}
+.oc-badge__core > * { grid-area: 1 / 1; }
+.oc-badge__play { width: 42%; height: 42%; }
+.oc-badge__core .bgm-bars { height: 30%; gap: 2px; color: var(--btn-fg); display: none; }
+.oc-badge__core .bgm-bars i { width: 2px; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__play { display: none; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars { display: inline-flex; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i { animation: bgm-bar 1.05s ease-in-out -.2s infinite alternate; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth-child(2) { animation-duration: .82s; animation-delay: -.55s; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth-child(3) { animation-duration: 1.27s; animation-delay: -.1s; }
+html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth-child(4) { animation-duration: .94s; animation-delay: -.75s; }
+.oc-badge:is(:hover, :focus-visible) { scale: 1.05; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .85), 0 16px 36px -10px rgb(30 36 32 / .45); }
+.oc-badge:is(:hover, :focus-visible) .oc-badge__core { background: var(--accent); }
+@keyframes oc-turn { to { transform: rotate(360deg); } }
+
+/* the index */
+.oc-list { grid-column: 7 / 13; grid-row: 2; align-self: start; margin: clamp(22px, 2.6svh, 36px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.oc-item {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: clamp(16px, 1.6vw, 28px); align-items: start;
+  padding: clamp(18px, 2.2svh, 28px) 0; border-bottom: 1px solid var(--rule);
+}
+.oc-n { padding-top: .5em; font: 500 11.5px/1 var(--mono); letter-spacing: .08em; color: var(--faint); transition: color .25s linear; }
+.oc-item:hover .oc-n { color: var(--accent); }
+.oc-text h4 { margin: 0 0 8px; font: 300 clamp(21px, 1.45vw, 26px)/1.2 var(--serif-display); letter-spacing: -.005em; color: var(--fg); }
+.oc-text p { margin: 0; max-width: 56ch; font: 360 16px/1.62 var(--sans); color: var(--fg-2); text-wrap: pretty; }
+.oc-text p.oc-tags { margin-bottom: 8px; font: 500 11px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+
+/* the mounted prints: a square picture on a cream mat with a hairline, its name printed under it */
+.oc-prints { display: flex; gap: 12px; }
+.oc-print {
+  --pw: clamp(76px, 5vw, 96px); margin: 0; width: var(--pw); padding: 5px 5px 0; border-radius: 6px; background: #FBF8F1;
+  box-shadow: inset 0 0 0 1px rgb(30 36 32 / .07), 0 1px 2px rgb(30 36 32 / .1), 0 12px 22px -12px rgb(30 36 32 / .38);
+  transition: translate .45s var(--ease-quint), box-shadow .45s linear;
+}
+.oc-print picture { display: block; overflow: hidden; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(30 36 32 / .08); }
+.oc-print img { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; transition: transform .6s var(--ease-quint); }
+.oc-print figcaption { padding: 6px 0 7px; text-align: center; font: 500 8.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.oc-item:hover .oc-print { translate: 0 -3px; box-shadow: inset 0 0 0 1px rgb(30 36 32 / .07), 0 2px 3px rgb(30 36 32 / .1), 0 18px 28px -12px rgb(30 36 32 / .42); }
+.oc-item:hover .oc-print img { transform: scale(1.06); }
+.oc-item:hover .oc-print:nth-child(2) { transition-delay: 50ms; }
+
+@media (max-width: 1023px) {
+  .off-clock { grid-template-columns: minmax(0, 1fr); }
+  .oc-head, .oc-art, .oc-list { grid-column: 1; grid-row: auto; }
+  .oc-art { margin-top: clamp(26px, 4vw, 40px); justify-self: center; width: min(100%, 460px); }
+  .oc-frame { --aw: min(100cqi, 460px); margin-inline: auto; }
+  .oc-badge { --bw: 88px; top: -30px; right: -12px; }
+  .oc-list { margin-top: clamp(30px, 5vw, 44px); }
+}
+@media (max-width: 599px) {
+  .oc-item { grid-template-columns: 30px minmax(0, 1fr); row-gap: 14px; }
+  .oc-prints { grid-column: 2; }
+  .oc-print { --pw: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-badge__ring, .oc-glass, .oc-view img { animation: none !important; }
+  .oc-print, .oc-print img { transition: none !important; }
+}
