@@ -784,44 +784,7 @@
   }
 })();
 
-// Floating "back to top" (and the music button that stands above it): shown as soon as the page starts to move (about
-// one and a half turns of the wheel, by which time the first screen's controls in that corner have moved up and out of the
-// way) and kept from then on, down to the very foot of the page (the owner: "it should always stay"). Where the footer's
-// own line would run under the pair (narrow screens, where the pair stands over the text column), the pair rests on
-// top of that line instead of covering it: --dock-lift raises both tiles by the overlap.
-(() => {
-  'use strict';
-  const button = document.querySelector('.to-top');
-  if (!button) return;
-  let moved = false;
-  // (the first screen ends in the reel's controls, in that corner: 170 px of scroll takes them clear of the record player)
-  const onScroll = () => { const m = window.scrollY > 170; if (m !== moved) { moved = m; button.classList.toggle('is-visible', moved); } };
-  addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-  const row = document.querySelector('.site-footer .footer-row');
-  if (!row || !('IntersectionObserver' in window)) return;
-  const root = document.documentElement.style;
-  const GAP = 12;
-  let lift = 0, raf = 0;
-  const place = () => {
-    raf = 0;
-    const boxes = [...row.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
-    let next = 0;
-    if (boxes.length) {
-      const b = button.getBoundingClientRect();
-      const base = innerHeight - b.bottom - lift;                    // the pair's own distance from the window's foot
-      const top = Math.min(...boxes.map((r) => r.top));
-      const under = boxes.some((r) => r.right > b.left - GAP && r.left < b.right + GAP);
-      if (under) next = Math.max(0, Math.round(innerHeight - base - top + GAP));
-    }
-    if (next !== lift) { lift = next; root.setProperty('--dock-lift', lift + 'px'); }
-  };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(place); };
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) { addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); queue(); }
-    else { removeEventListener('scroll', queue); removeEventListener('resize', queue); if (lift) { lift = 0; root.setProperty('--dock-lift', '0px'); } }
-  }, { rootMargin: '0px 0px 160px 0px' }).observe(row);
-})();
+// Floating "back to top" and the record player's dock: assets/js/dock.js (shared with the CV page).
 
 // About, "Off the clock": where a long entry's text would stand as a tall, thin column beside its prints (music on a
 // laptop), a line or two at its top and at its foot run across the band's full width, above and below the prints, and

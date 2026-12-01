@@ -369,10 +369,6 @@
   peekBox.addEventListener('pointerleave', () => { overPeek = false; clearTimeout(peekTimer); peekTimer = setTimeout(hidePeek, 900); });
   peekBox.addEventListener('focusin', () => { overPeek = true; clearTimeout(peekTimer); });
   peekBox.addEventListener('focusout', e => { if (!peekBox.contains(e.relatedTarget)) { overPeek = false; peekTimer = setTimeout(hidePeek, 900); } });
-  for (const b of triggers) {
-    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !isOpen()) { clearTimeout(hoverTimer); hoverTimer = setTimeout(() => peek(60000, b), 160); } });
-    b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { clearTimeout(hoverTimer); clearTimeout(peekTimer); peekTimer = setTimeout(hidePeek, 700); } });
-  }
 
   // ---- the panel
   const isOpen = () => root.classList.contains('is-open');
@@ -393,11 +389,30 @@
   };
   function outside(e) { if (!ours(e.target)) close(); }
 
-  for (const b of triggers) b.addEventListener('click', () => {
-    clearTimeout(hoverTimer);
-    if (isOpen() && anchor === b) { close(); return; }
-    open(b);
-    if (!started && audio.paused && !st.paused) play(900);   // the visitor's first touch of the player: the music begins
+  // each trigger: pointed at (with a mouse) it names the piece in the capsule; clicked, it opens the panel from itself
+  function wire(b) {
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !isOpen()) { clearTimeout(hoverTimer); hoverTimer = setTimeout(() => peek(60000, b), 160); } });
+    b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { clearTimeout(hoverTimer); clearTimeout(peekTimer); peekTimer = setTimeout(hidePeek, 700); } });
+    b.addEventListener('click', () => {
+      clearTimeout(hoverTimer);
+      if (isOpen() && anchor === b) { close(); return; }
+      open(b);
+      if (!started && audio.paused && !st.paused) play(900);   // the visitor's first touch of the player: the music begins
+    });
+  }
+  for (const b of triggers) wire(b);
+  // the CV shown inside the home page (cvview.js) brings its own bar: the music joins it there, beside the PDF button, as
+  // on the CV page itself; whatever hung from a trigger that has just been hidden is put away
+  document.addEventListener('site:view', () => {
+    if (isOpen()) close();
+    clearTimeout(peekTimer); root.classList.remove('is-peek');
+    const row = document.querySelector('.cv-view .cv-nav__row');
+    if (row && !row.querySelector('.nav-music')) {
+      const b = trigger('cv', true);
+      row.insertBefore(b, row.querySelector('.cv-pdf'));
+      wire(b);
+      setState();
+    }
   });
   $('.bgm-close').addEventListener('click', () => close(true));
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } });
