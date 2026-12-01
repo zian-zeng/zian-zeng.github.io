@@ -136,11 +136,12 @@ The view through the window and the mounted prints beside each entry (`assets/me
 
 Line icons in one stroke weight, inlined in `index.html`:
 
-- Mail, copy, check, DBLP (Lucide's "library") and UMD (Lucide's "university"): Lucide 1.8.0, <https://lucide.dev>,
+- Copy, check, DBLP (Lucide's "library"), UMD (Lucide's "university") and Google Scholar (Lucide's "graduation-cap"):
+  Lucide 1.8.0, <https://lucide.dev>,
   ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify, and/or distribute this
   software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this
   permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES.
-- LinkedIn and GitHub marks: Feather, <https://feathericons.com>, MIT License. Copyright (c) 2013-2023 Cole Bemis.
+- LinkedIn mark: Feather, <https://feathericons.com>, MIT License. Copyright (c) 2013-2023 Cole Bemis.
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
   documentation files, to deal in the Software without restriction, subject to the condition that the above copyright
   notice and this permission notice shall be included in all copies or substantial portions of the Software. THE

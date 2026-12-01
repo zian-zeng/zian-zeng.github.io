@@ -117,7 +117,7 @@
     '</div>' +
     '<div class="bgm-peek" role="group" aria-label="Now playing">' +
       `<button type="button" class="bgm-peek__play" aria-label="Play">${ICON.play}${ICON.pause}</button>` +
-      '<span class="bgm-peek__text"><b></b><small></small></span>' +
+      '<button type="button" class="bgm-peek__text" aria-haspopup="true"><b></b><small></small><span class="visually-hidden"> (show the playlist)</span></button>' +
       `<button type="button" class="bgm-peek__next" aria-label="Next piece">${ICON.next}</button>` +
     '</div>';
   // the floating button: in the back-to-top button's column, one step above it, shown when it shows (always, in its
@@ -419,6 +419,13 @@
     });
   }
   $('.bgm-peek__next').addEventListener('click', () => next());
+  // the capsule's title opens the full panel too, where it hangs from (the owner: the small display that shows on
+  // hover should open the menu as well, not only the player button)
+  $('.bgm-peek__text').addEventListener('click', () => {
+    clearTimeout(hoverTimer);
+    open(anchor && visible(anchor) ? anchor : barTrigger());
+    if (!started && audio.paused && !st.paused) play(900);
+  });
   $('.bgm-prev').addEventListener('click', prev);
   for (const b of root.querySelectorAll('.bgm-switch__opt')) b.addEventListener('click', () => switchTo(b.dataset.list));
   $('.bgm-switch').addEventListener('keydown', e => {

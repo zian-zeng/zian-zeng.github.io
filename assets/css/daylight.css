@@ -1987,6 +1987,13 @@ html.js-motion [data-reveal="slit"]:not(.is-in) { clip-path: inset(0 49.9% 0 49.
    first scroll, tap, click or key (daylight.js); the frame then fades in around the next plate. */
 html.overture { overflow: hidden; }
 html.overture:not(.plates-on) .hero-act1 > * { visibility: hidden; }
+/* No flash of the portrait on a first visit. The HTML opens on the portrait plate (whole, for a reader without scripts),
+   and until daylight.js puts the opening plate up the stage stays blank: the portrait, its caption and its leaf set
+   their own visibility, so the stage's hidden above never reached them and the portrait stood alone on the blank page.
+   The layers and the portrait also wait at opacity 0, so when the script swaps the portrait plate for the opening one
+   nothing has to fade out (it used to dissolve for 1.5 s over the opening shot); only the opening photograph fades in. */
+html.overture:not(.plates-on) .hero-act1 * { visibility: hidden !important; }
+html.overture:not(.plates-on) .hero-act1 :is(.hero-layer, .hero-portrait, .hero-person, .hero-leaf--b) { opacity: 0 !important; }
 html.overture .site-header { background: none !important; box-shadow: none !important; }
 html.overture .site-header::before, html.overture .site-header::after { display: none; }
 html.overture :is(.desktop-nav, .nav-contact, .menu-toggle) { opacity: 0; visibility: hidden; transition: none; }
@@ -3114,7 +3121,8 @@ html.overture .bgm-peek { visibility: hidden !important; }
 .bgm-peek__next:hover { background: rgb(30 36 32 / .07); }
 .bgm-peek__play svg { width: 18px; height: 18px; }
 .bgm-peek__next svg { width: 18px; height: 18px; color: var(--fg-2); }
-.bgm-peek__text { display: grid; gap: 3px; min-width: 0; padding: 0 8px 0 10px; }
+.bgm-peek__text { display: grid; gap: 3px; min-width: 0; padding: 7px 10px; border: 0; border-radius: 999px; background: none; cursor: pointer; text-align: left; transition: background-color .2s linear; }
+.bgm-peek__text:hover { background: rgb(30 36 32 / .06); }   /* the title opens the full panel (bgm.js) */
 .bgm-peek__text b, .bgm-peek__text small { overflow: hidden; text-overflow: ellipsis; }
 .bgm-peek__text b { font: 400 15px/1.2 var(--bgm-title); color: var(--fg); }
 .bgm-peek__text small { font: 500 9.5px/1.3 var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
@@ -3497,8 +3505,8 @@ html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth
 /* ====================================================================================================================
    CONTACT: the card's address with a copy button (for anyone whose mail is a website, not an app: "Let's connect"
    brings visitors here instead of opening a mail program), then the profiles, each with its mark. The marks are line
-   icons in one weight: Lucide (ISC) for mail, copy, check, DBLP (a library) and UMD (a university); Feather (MIT) for
-   LinkedIn and GitHub; ORCID's iD drawn to match. The About links carry the same marks.
+   icons in one weight: Lucide (ISC) for copy, check, DBLP (a library), UMD (a university) and Google Scholar (a
+   graduation cap); Feather (MIT) for LinkedIn; ORCID's iD drawn to match. The About links carry the same marks.
    ==================================================================================================================== */
 .ico { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ico .dot { fill: currentColor; stroke: none; }
@@ -3530,6 +3538,11 @@ html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth
   transition: background-color .25s linear, border-color .25s linear;
 }
 .contact-links a:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .6); }
+/* Three pills that can't share one line (phones): Google Scholar on a line of its own, LinkedIn and UMD under it, two lines
+   of about the same length instead of two pills and a lone UMD. The list spans the card's width so that it can be the
+   query container; nothing else about it changes. Two pills (no Scholar link yet) are untouched. */
+.contact-links { align-self: stretch; container-type: inline-size; }
+@container (max-width: 392px) { .contact-links > .is-scholar { flex-basis: 100%; } }
 .profile-links .pl-name { display: inline-flex; align-items: center; gap: 10px; }
 .profile-links .ico { width: 17px; height: 17px; stroke-width: 1.5; }
 
