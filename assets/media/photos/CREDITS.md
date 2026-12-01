@@ -124,9 +124,10 @@ cropped for phone screens; no photograph was retouched. Thank you to every one o
 
 ## About: Off the clock
 
-The view through the window and the three mounted prints (`assets/media/hobbies/*`, made by `diagram_lab/tools/hobby_images.py`), each cropped square:
+The view through the window and the mounted prints beside each entry (`assets/media/hobbies/*`, made by `diagram_lab/tools/hobby_images.py`), the prints cropped square:
 
 - Through the window: a Martin in a meadow, Sergei Sushchik on Unsplash, <https://unsplash.com/photos/Dyo5xZX687M> (Unsplash License)
+- Music & guitars: Vintage (a vintage Martin by its cases), Martin (a worn "Martin & Co. Est. 1833" headstock) and Classical (a classical guitar by a chair in tall grass), supplied by the site owner, who chose them knowing their sources could not be traced (2026-12-01)
 - Taiji: a brush-ink yin-yang, supplied by the site owner (laid on paper-coloured ground)
 - Iaido: a katana on its stand in window light, supplied by the site owner
 - Pickleball: balls and paddles on a court, Pexels, <https://www.pexels.com/photo/36513707/> (Pexels License)

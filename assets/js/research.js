@@ -785,19 +785,141 @@
 })();
 
 // Floating "back to top" (and the music button that stands above it): shown as soon as the page starts to move (about
-// one and a half turns of the wheel, by which time the first screen's controls in that corner have moved up and out of the way),
-// hidden again at the footer (which has its own "Back to top" link).
+// one and a half turns of the wheel, by which time the first screen's controls in that corner have moved up and out of the
+// way) and kept from then on, down to the very foot of the page (the owner: "it should always stay"). Where the footer's
+// own line would run under the pair (narrow screens, where the pair stands over the text column), the pair rests on
+// top of that line instead of covering it: --dock-lift raises both tiles by the overlap.
 (() => {
   'use strict';
   const button = document.querySelector('.to-top');
-  const footer = document.querySelector('.site-footer');
   if (!button) return;
   let moved = false;
-  let footerInView = false;
-  const update = () => button.classList.toggle('is-visible', moved && !footerInView);
   // (the first screen ends in the reel's controls, in that corner: 170 px of scroll takes them clear of the record player)
-  const onScroll = () => { const m = window.scrollY > 170; if (m !== moved) { moved = m; update(); } };
+  const onScroll = () => { const m = window.scrollY > 170; if (m !== moved) { moved = m; button.classList.toggle('is-visible', moved); } };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
-  if (footer && 'IntersectionObserver' in window) new IntersectionObserver(([entry]) => { footerInView = entry.isIntersecting; update(); }).observe(footer);
+  const row = document.querySelector('.site-footer .footer-row');
+  if (!row || !('IntersectionObserver' in window)) return;
+  const root = document.documentElement.style;
+  const GAP = 12;
+  let lift = 0, raf = 0;
+  const place = () => {
+    raf = 0;
+    const boxes = [...row.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+    let next = 0;
+    if (boxes.length) {
+      const b = button.getBoundingClientRect();
+      const base = innerHeight - b.bottom - lift;                    // the pair's own distance from the window's foot
+      const top = Math.min(...boxes.map((r) => r.top));
+      const under = boxes.some((r) => r.right > b.left - GAP && r.left < b.right + GAP);
+      if (under) next = Math.max(0, Math.round(innerHeight - base - top + GAP));
+    }
+    if (next !== lift) { lift = next; root.setProperty('--dock-lift', lift + 'px'); }
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(place); };
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) { addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue); queue(); }
+    else { removeEventListener('scroll', queue); removeEventListener('resize', queue); if (lift) { lift = 0; root.setProperty('--dock-lift', '0px'); } }
+  }, { rootMargin: '0px 0px 160px 0px' }).observe(row);
+})();
+
+// About, "Off the clock": where a long entry's text would stand as a tall, thin column beside its prints (music on a
+// laptop), a line or two at its top and at its foot run across the band's full width, above and below the prints, and
+// the rest stays beside them; the prints stay centred in the band (daylight.css), so the text wraps round them evenly.
+// The owner: "let 1-2 lines of text go above it ... the 4k one seems fine", then "or both text wrap top and bottom to
+// look more balance?". On wide screens the text is short enough and nothing moves. The lines are taken where the
+// browser breaks them, re-measured on resize, and a split is kept only if the prints (captions included) clear every
+// line that runs across.
+(() => {
+  'use strict';
+  const li = document.querySelector('.oc-item--long');
+  if (!li) return;
+  const lead = li.querySelector('.oc-lead'), tail = li.querySelector('.oc-tail'), para = li.querySelector('.oc-para');
+  const prints = li.querySelector('.oc-prints'), main = li.querySelector('.oc-main');
+  if (!lead || !tail || !para || !prints || !main) return;
+  const full = para.textContent;
+  const reset = () => {
+    for (const el of [lead, tail]) { el.hidden = true; el.textContent = ''; el.style.removeProperty('margin-right'); }
+    para.textContent = full;
+  };
+  // where each line of `text` starts when set in `el` (a single text node)
+  const starts = (el, text) => {
+    el.textContent = text;
+    const node = el.firstChild, r = document.createRange(), out = [0];
+    let last = null;
+    for (let i = 0; i < text.length; i++) {
+      r.setStart(node, i); r.setEnd(node, i + 1);
+      const box = r.getClientRects()[0];
+      if (!box || !box.width) continue;
+      if (last === null) last = box.top;
+      else if (box.top > last + 2) { out.push(i); last = box.top; }
+    }
+    return out;
+  };
+  const rows = (el) => {                     // the line boxes of el's text: [{top, width}], top to bottom
+    const r = document.createRange(); r.selectNodeContents(el);
+    const by = new Map();
+    for (const b of r.getClientRects()) { if (!b.width) continue; const k = Math.round(b.top); by.set(k, (by.get(k) || 0) + b.width); }
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([top, width]) => ({ top, width }));
+  };
+  const clear = () => {
+    const p = prints.getBoundingClientRect();
+    // 8 px between a line's box and a print leaves about 13 px to the letters (the box carries its leading)
+    if (!lead.hidden && p.top < lead.getBoundingClientRect().bottom + 8) return false;
+    if (!tail.hidden && p.bottom + 8 > tail.getBoundingClientRect().top) return false;
+    return true;
+  };
+  // n lines over the prints (where the browser breaks the text across the full width) and m under them. The cut for the
+  // foot falls between words: of the cuts that leave exactly m lines across (the first at least 3/5 full, so it reads as
+  // a line across, not a stray word), the fullest foot is tried first, and the first kept is one where the prints
+  // (captions included) clear both and the lines beside them end on a well-filled line, not a stub.
+  const split = (n, m) => {
+    const reach = Math.max(0, Math.round(prints.getBoundingClientRect().right - para.getBoundingClientRect().right));
+    for (const el of [lead, tail]) { el.style.marginRight = -reach + 'px'; el.hidden = false; }
+    para.textContent = '';
+    let rest = full;
+    if (n) {
+      const s = starts(lead, full);
+      if (s.length <= n + 1) return false;
+      lead.textContent = full.slice(0, s[n]).trimEnd();
+      rest = full.slice(s[n]).trimStart();
+    } else lead.textContent = '';
+    lead.hidden = !lead.textContent;
+    if (!m) { tail.textContent = ''; tail.hidden = true; para.textContent = rest; return clear(); }
+    const words = [];
+    for (let i = 1; i < rest.length; i++) if (rest[i - 1] === ' ' && rest[i] !== ' ') words.push(i);
+    const cuts = [];                                   // cuts leaving exactly m lines across, latest first
+    for (let w = words.length - 1; w >= 0; w--) {
+      tail.textContent = rest.slice(words[w]);
+      const k = rows(tail).length;
+      if (k > m) break;
+      if (k === m) cuts.push(words[w]);
+    }
+    for (const need of [.75, .55]) {
+      for (let i = cuts.length - 1; i >= 0; i--) {    // the fullest foot first
+        tail.textContent = rest.slice(cuts[i]).trimStart();
+        const across = rows(tail);                     // a line across must read as one: at least 3/5 full
+        if (!across.length || across[0].width < .6 * tail.getBoundingClientRect().width) continue;
+        para.textContent = rest.slice(0, cuts[i]).trimEnd();
+        const lines = rows(para);
+        if (lines.length < 2 || lines[lines.length - 1].width < need * para.getBoundingClientRect().width) continue;
+        if (clear()) return true;
+      }
+    }
+    return false;
+  };
+  // two lines over the prints and one under them comes first: the title above and the "Play the Modern list" button
+  // below weigh about the same, so this reads as even; if nothing fits, nothing moves
+  const place = () => {
+    reset();
+    if (getComputedStyle(li).gridTemplateColumns.trim().split(/\s+/).length < 2) return;      // prints follow the text
+    if (main.getBoundingClientRect().height < 2.5 * prints.getBoundingClientRect().height) return;   // not a tall, thin column
+    for (const [n, m] of [[2, 1], [2, 2], [1, 1], [1, 2]]) { if (split(n, m)) return; reset(); }
+  };
+  let raf = 0;
+  const queue = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); };
+  place();
+  addEventListener('resize', queue);
+  addEventListener('load', queue, { once: true });
+  if (document.fonts) document.fonts.ready.then(queue);
 })();
