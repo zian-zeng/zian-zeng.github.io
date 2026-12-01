@@ -131,3 +131,18 @@ The view through the window and the mounted prints beside each entry (`assets/me
 - Taiji: a brush-ink yin-yang, supplied by the site owner (laid on paper-coloured ground)
 - Iaido: a katana on its stand in window light, supplied by the site owner
 - Pickleball: balls and paddles on a court, Pexels, <https://www.pexels.com/photo/36513707/> (Pexels License)
+
+## Icons (the contact card and the About links)
+
+Line icons in one stroke weight, inlined in `index.html`:
+
+- Mail, copy, check, DBLP (Lucide's "library") and UMD (Lucide's "university"): Lucide 1.8.0, <https://lucide.dev>,
+  ISC License. Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify, and/or distribute this
+  software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this
+  permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES.
+- LinkedIn and GitHub marks: Feather, <https://feathericons.com>, MIT License. Copyright (c) 2013-2023 Cole Bemis.
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files, to deal in the Software without restriction, subject to the condition that the above copyright
+  notice and this permission notice shall be included in all copies or substantial portions of the Software. THE
+  SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+- ORCID's iD mark and the back-to-top arrow: drawn for this site.

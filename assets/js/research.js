@@ -923,3 +923,20 @@
   addEventListener('load', queue, { once: true });
   if (document.fonts) document.fonts.ready.then(queue);
 })();
+
+// The contact card's copy button: puts the address on the clipboard (for visitors whose mail is a website, not an app)
+// and says "Copied" for a moment. Without script or clipboard access it stays hidden; the address itself still opens a
+// mail program for those who have one.
+(() => {
+  'use strict';
+  const btn = document.querySelector('.contact-copy');
+  if (!btn || !navigator.clipboard || !window.isSecureContext) return;
+  btn.hidden = false;
+  let timer = 0;
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(btn.dataset.copy); } catch (e) { return; }
+    btn.classList.add('is-done'); btn.setAttribute('aria-label', 'Email address copied');
+    clearTimeout(timer);
+    timer = setTimeout(() => { btn.classList.remove('is-done'); btn.setAttribute('aria-label', 'Copy the email address'); }, 1800);
+  });
+})();

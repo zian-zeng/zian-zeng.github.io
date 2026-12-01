@@ -351,10 +351,11 @@ html.is-past-hero .desktop-nav a::after { opacity: 1; }
   .desktop-nav a:nth-child(4) { grid-column: 7; }
 }
 @media (min-width: 1440px) {
-  .desktop-nav a:nth-child(-n+3)::before { font: 500 12px/1 var(--sans); font-stretch: 118%; letter-spacing: .12em; color: var(--accent); }
+  .desktop-nav a:nth-child(-n+4)::before { font: 500 12px/1 var(--sans); font-stretch: 118%; letter-spacing: .12em; color: var(--accent); }
   .desktop-nav a:nth-child(1)::before { content: "[02]" / ""; }
   .desktop-nav a:nth-child(2)::before { content: "[03]" / ""; }
   .desktop-nav a:nth-child(3)::before { content: "[04]" / ""; }
+  .desktop-nav a:nth-child(4)::before { content: "[05]" / ""; }   /* the CV, a page of its own (its arrow says so), numbered with the rest */
 }
 .nav-contact {
   grid-column: 11 / 13; justify-self: end;
@@ -3307,7 +3308,7 @@ html[data-bgm="playing"] .bgm-deck__disc { animation-play-state: running; }
 }
 @media (min-width: 1101px) { html[data-nav="glass"] .nav-shell { --nav-t: 710.1px; } }
 @media (min-width: 1180px) { html[data-nav="glass"] .nav-shell { --nav-t: 775.1px; } }
-@media (min-width: 1440px) { html[data-nav="glass"] .nav-shell { --nav-t: 886.3px; } }
+@media (min-width: 1440px) { html[data-nav="glass"] .nav-shell { --nav-t: 923.6px; } }   /* with "[05]" on the CV (2026-12-01) */
 
 @media (max-width: 599px) {
   .bgm-panel { padding: 14px 12px 6px; border-radius: 20px; }
@@ -3492,3 +3493,69 @@ html[data-bgm="playing"][data-bgm-list="modern"] .oc-badge__core .bgm-bars i:nth
   .oc-badge__ring, .oc-glass, .oc-view img { animation: none !important; }
   .oc-print, .oc-print img { transition: none !important; }
 }
+
+/* ====================================================================================================================
+   CONTACT: the card's address with a copy button (for anyone whose mail is a website, not an app: "Let's connect"
+   brings visitors here instead of opening a mail program), then the profiles, each with its mark. The marks are line
+   icons in one weight: Lucide (ISC) for mail, copy, check, DBLP (a library) and UMD (a university); Feather (MIT) for
+   LinkedIn and GitHub; ORCID's iD drawn to match. The About links carry the same marks.
+   ==================================================================================================================== */
+.ico { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ico .dot { fill: currentColor; stroke: none; }
+.contact-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }   /* a column at every width (phones had a grid) */
+.contact-body p { margin-bottom: 6px; }
+@media (min-width: 768px) { .contact-body { width: min(100%, 580px); } }
+.contact-mail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.contact-copy {
+  position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgb(255 255 255 / .34); background: rgb(255 255 255 / .08); color: var(--fg);
+  transition: background-color .25s linear, border-color .25s linear;
+}
+.contact-copy[hidden] { display: none; }
+.contact-copy > * { grid-area: 1 / 1; }
+.contact-copy .ico { width: 15px; height: 15px; }
+.contact-copy .ico-check, .contact-copy.is-done .ico-copy { display: none; }
+.contact-copy.is-done .ico-check { display: block; }
+.contact-copy:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .6); }
+.contact-copy__done {
+  position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; white-space: nowrap; pointer-events: none;
+  font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg); opacity: 0; transition: opacity .2s linear;
+}
+.contact-copy.is-done .contact-copy__done { opacity: .85; }
+.contact-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; padding: 0; list-style: none; }
+.contact-links a {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / .3); background: rgb(255 255 255 / .07); color: var(--fg);
+  font: 500 11px/1 var(--sans); font-stretch: 112%; letter-spacing: .1em; text-transform: uppercase;
+  transition: background-color .25s linear, border-color .25s linear;
+}
+.contact-links a:is(:hover, :focus-visible) { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .6); }
+.profile-links .pl-name { display: inline-flex; align-items: center; gap: 10px; }
+.profile-links .ico { width: 17px; height: 17px; stroke-width: 1.5; }
+
+/* ====================================================================================================================
+   BACK TO TOP: an ivory tile with a fine brass hairline, the turntable's partner; in it a long, slender arrow. Inside the
+   hairline a second rule runs round the arrow and is the page's progress: a faint brass track that the site's olive
+   draws round, clockwise, as the page is read (without scroll timelines the track simply stands). Pointed at, the
+   hairline warms to olive and the arrow lifts.
+   ==================================================================================================================== */
+.to-top {
+  background: linear-gradient(165deg, #FBF7EE 0%, #F2EADB 100%); -webkit-backdrop-filter: none; backdrop-filter: none; color: #28241D;
+  box-shadow: inset 0 0 0 1.5px rgb(122 98 60 / .36), var(--dock-shadow);
+}
+.to-top.is-visible:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1.5px rgb(85 96 43 / .66), var(--dock-shadow-up); }
+.to-top::before, .to-top::after { display: none; }
+.to-top svg.tt-frame {
+  position: absolute; left: 5px; top: 5px; width: calc(100% - 10px); height: calc(100% - 10px); overflow: visible; pointer-events: none;
+  transform: none !important;
+}
+.tt-frame rect { fill: none; stroke-width: 3; }   /* the track and the run one width, so the olive covers the track exactly */
+.tt-frame .tt-track { stroke: rgb(122 98 60 / .24); }
+.tt-frame .tt-run { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  html.js-motion .tt-frame .tt-run { opacity: 1; animation: tt-run linear both; animation-timeline: scroll(root); }
+}
+@keyframes tt-run { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { html.js-motion .tt-frame .tt-run { animation: none; opacity: 0; } }
+.to-top svg.tt-glyph { width: auto; height: calc(var(--dock-h) * .62); overflow: visible; }
+.tt-glyph path { fill: none; stroke: currentColor; stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
