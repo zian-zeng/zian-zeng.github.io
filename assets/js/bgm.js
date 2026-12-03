@@ -20,8 +20,8 @@
   const write = (s, k, v) => { try { if (s) s.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
   // the remembered volume has a new name: a level saved under the first, louder default (0.6) is not carried over
   const S_KEY = 'zz-bgm-visit', L_KEY = 'zz-bgm-v2';
-  // The listener starts at 8%. Each recording can also have a fixed playback gain.
   const QUIET = 0.08;
+  const MIX_GAIN_DB = -6.5; // Overall soundtrack level at every slider setting.
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const time = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -51,7 +51,7 @@
   const track = () => tracks()[st.order[st.list][st.pos[st.list]]];
   const playbackVolume = () => {
     const { gainDb = 0 } = track();
-    return Math.min(1, volume * 10 ** (gainDb / 20));
+    return Math.min(1, volume * 10 ** ((MIX_GAIN_DB + gainDb) / 20));
   };
   const subline = t => t.credit || '';   // a composer or player only where the file name gave one
 
