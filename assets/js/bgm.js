@@ -20,7 +20,7 @@
   const write = (s, k, v) => { try { if (s) s.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
   // the remembered volume has a new name: a level saved under the first, louder default (0.6) is not carried over
   const S_KEY = 'zz-bgm-visit', L_KEY = 'zz-bgm-v2';
-  // The tracks are mastered near -20 LUFS. An 8% starting gain puts the music near -42 LUFS.
+  // The listener starts at 8%. Each recording can also have a fixed playback gain.
   const QUIET = 0.08;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -49,6 +49,10 @@
 
   const tracks = name => DATA.lists[name || st.list].tracks;
   const track = () => tracks()[st.order[st.list][st.pos[st.list]]];
+  const playbackVolume = () => {
+    const { gainDb = 0 } = track();
+    return Math.min(1, volume * 10 ** (gainDb / 20));
+  };
   const subline = t => t.credit || '';   // a composer or player only where the file name gave one
 
   // ---- the audio element and its output level
@@ -66,7 +70,7 @@
     try {
       context = new Context();
       const node = context.createGain();
-      node.gain.value = volume;
+      node.gain.value = playbackVolume();
       node.connect(context.destination);
       context.createMediaElementSource(audio).connect(node);
       gain = node;
@@ -79,7 +83,7 @@
     if (gain) gain.gain.value = level;
     else if (nativeVolume) audio.volume = level;
   };
-  applyLevel(volume);
+  applyLevel(playbackVolume());
 
   // ---- markup
   const ICON = {
@@ -271,7 +275,7 @@
   const play = (fadeMs = 0) => {
     st.paused = false;
     cancelAnimationFrame(ramp);
-    applyLevel(fadeMs ? 0 : volume);
+    applyLevel(fadeMs ? 0 : playbackVolume());
     if (audio.preload === 'none') audio.preload = 'auto';
     const ready = gain && gain.context.state !== 'running' ? gain.context.resume() : undefined;
     const playing = audio.play();
@@ -279,10 +283,10 @@
     return Promise.all([ready, playing]).then(() => {
       started = true;
       disarm();
-      if (fadeMs) rampTo(volume, fadeMs);
+      if (fadeMs) rampTo(playbackVolume(), fadeMs);
       save();
     }).catch(err => {
-      applyLevel(volume);
+      applyLevel(playbackVolume());
       if (err && err.name === 'NotAllowedError') {
         if (gain && gain.context.state !== 'running') audio.pause();
         arm();
@@ -290,7 +294,7 @@
       setState();
     });
   };
-  const pause = () => { cancelAnimationFrame(ramp); applyLevel(volume); audio.pause(); st.paused = true; disarm(); save(); setState(); };
+  const pause = () => { cancelAnimationFrame(ramp); applyLevel(playbackVolume()); audio.pause(); st.paused = true; disarm(); save(); setState(); };
   const toggle = () => (audio.paused ? play(started ? 250 : 900) : pause());
 
   // a new piece: the old one fades for a moment first (never on its own ending: the files fade themselves)
@@ -510,7 +514,7 @@
     volume = clamp(v, 0, 1);
     if (volume > 0) lastLoud = volume;
     cancelAnimationFrame(ramp);
-    applyLevel(volume);
+    applyLevel(playbackVolume());
     write(ls, L_KEY, { volume });
     showVolume();
   };
