@@ -20,9 +20,8 @@
   const write = (s, k, v) => { try { if (s) s.setItem(k, JSON.stringify(v)); } catch (e) { /* full or blocked */ } };
   // the remembered volume has a new name: a level saved under the first, louder default (0.6) is not carried over
   const S_KEY = 'zz-bgm-visit', L_KEY = 'zz-bgm-v2';
-  // quiet by default: a soundtrack under the page, like music under a show (0.2 = 14 dB below the files' own level,
-  // about -34 LUFS); the visitor can raise it with the slider
-  const QUIET = 0.2;
+  // The tracks are mastered near -20 LUFS. An 8% starting gain puts the music near -42 LUFS.
+  const QUIET = 0.08;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const time = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -52,14 +51,35 @@
   const track = () => tracks()[st.order[st.list][st.pos[st.list]]];
   const subline = t => t.credit || '';   // a composer or player only where the file name gave one
 
-  // ---- the audio element (iOS leaves the volume to the hardware buttons: the slider is left out there)
+  // ---- the audio element and its output level
   const audio = new Audio();
   audio.preload = 'none';
   st.repeat = st.repeat === true;          // repeat one piece: kept for the visit, like the order and a pause
   audio.loop = st.repeat;
-  audio.volume = 0.5;
-  const volumeWorks = Math.abs(audio.volume - 0.5) < 0.01;
-  audio.volume = volume;
+  try { audio.volume = 0.5; } catch (e) { /* hardware volume only */ }
+  const nativeVolume = Math.abs(audio.volume - 0.5) < 0.01;
+  const Context = window.AudioContext || window.webkitAudioContext;
+  let gain = null;
+  if (!nativeVolume && Context) {
+    // Some phones fix the media element at full volume. Attenuate the same audio stream before it reaches the speakers.
+    let context;
+    try {
+      context = new Context();
+      const node = context.createGain();
+      node.gain.value = volume;
+      node.connect(context.destination);
+      context.createMediaElementSource(audio).connect(node);
+      gain = node;
+    } catch (e) {
+      if (context) context.close().catch(() => {});
+    }
+  }
+  const volumeWorks = nativeVolume || !!gain;
+  const applyLevel = level => {
+    if (gain) gain.gain.value = level;
+    else if (nativeVolume) audio.volume = level;
+  };
+  applyLevel(volume);
 
   // ---- markup
   const ICON = {
@@ -224,11 +244,11 @@
   let ramp = 0;
   const rampTo = (target, ms, then) => {
     cancelAnimationFrame(ramp);
-    if (!volumeWorks || ms <= 0 || document.hidden) { if (volumeWorks) audio.volume = target; if (then) then(); return; }
-    const from = audio.volume, t0 = performance.now();
+    if (!volumeWorks || ms <= 0 || document.hidden) { applyLevel(target); if (then) then(); return; }
+    const from = gain ? gain.gain.value : audio.volume, t0 = performance.now();
     const step = now => {
       const k = Math.min(1, (now - t0) / ms);
-      audio.volume = clamp(from + (target - from) * k * k * (3 - 2 * k), 0, 1);
+      applyLevel(clamp(from + (target - from) * k * k * (3 - 2 * k), 0, 1));
       if (k < 1) ramp = requestAnimationFrame(step); else if (then) then();
     };
     ramp = requestAnimationFrame(step);
@@ -250,22 +270,27 @@
 
   const play = (fadeMs = 0) => {
     st.paused = false;
-    if (volumeWorks) { cancelAnimationFrame(ramp); audio.volume = fadeMs ? 0 : volume; }
+    cancelAnimationFrame(ramp);
+    applyLevel(fadeMs ? 0 : volume);
     if (audio.preload === 'none') audio.preload = 'auto';
-    const p = audio.play();
+    const ready = gain && gain.context.state !== 'running' ? gain.context.resume() : undefined;
+    const playing = audio.play();
     setState();
-    return Promise.resolve(p).then(() => {
+    return Promise.all([ready, playing]).then(() => {
       started = true;
       disarm();
       if (fadeMs) rampTo(volume, fadeMs);
       save();
     }).catch(err => {
-      if (volumeWorks) audio.volume = volume;
-      if (err && err.name === 'NotAllowedError') arm();
+      applyLevel(volume);
+      if (err && err.name === 'NotAllowedError') {
+        if (gain && gain.context.state !== 'running') audio.pause();
+        arm();
+      }
       setState();
     });
   };
-  const pause = () => { cancelAnimationFrame(ramp); if (volumeWorks) audio.volume = volume; audio.pause(); st.paused = true; disarm(); save(); setState(); };
+  const pause = () => { cancelAnimationFrame(ramp); applyLevel(volume); audio.pause(); st.paused = true; disarm(); save(); setState(); };
   const toggle = () => (audio.paused ? play(started ? 250 : 900) : pause());
 
   // a new piece: the old one fades for a moment first (never on its own ending: the files fade themselves)
@@ -397,7 +422,7 @@
       clearTimeout(hoverTimer);
       if (isOpen() && anchor === b) { close(); return; }
       open(b);
-      if (!started && audio.paused && !st.paused) play(900);   // the visitor's first touch of the player: the music begins
+      if (volumeWorks && !started && audio.paused && !st.paused) play(900);   // the visitor's first touch of the player: the music begins
     });
   }
   for (const b of triggers) wire(b);
@@ -439,7 +464,7 @@
   $('.bgm-peek__text').addEventListener('click', () => {
     clearTimeout(hoverTimer);
     open(anchor && visible(anchor) ? anchor : barTrigger());
-    if (!started && audio.paused && !st.paused) play(900);
+    if (volumeWorks && !started && audio.paused && !st.paused) play(900);
   });
   $('.bgm-prev').addEventListener('click', prev);
   for (const b of root.querySelectorAll('.bgm-switch__opt')) b.addEventListener('click', () => switchTo(b.dataset.list));
@@ -485,7 +510,7 @@
     volume = clamp(v, 0, 1);
     if (volume > 0) lastLoud = volume;
     cancelAnimationFrame(ramp);
-    audio.volume = volume;
+    applyLevel(volume);
     write(ls, L_KEY, { volume });
     showVolume();
   };
@@ -510,6 +535,7 @@
   load(st.t || 0);
   audio.addEventListener('playing', () => { const id = track().id; if (id !== root.dataset.shown) { root.dataset.shown = id; peek(); } });
   const thrifty = navigator.connection && navigator.connection.saveData;
-  if (!st.paused && !thrifty) play(1400);
-  else setState();
+  if (st.paused || thrifty || !volumeWorks) setState();
+  else if (gain && gain.context.state !== 'running') { arm(); setState(); }
+  else play(1400);
 })();
