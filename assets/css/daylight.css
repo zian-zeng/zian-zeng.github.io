@@ -2118,7 +2118,8 @@ html[data-ink="scroll"] .hero-act2::before { inset: 0 auto 0 calc(50% - 50vw); w
 .research-toolbar { background: rgb(var(--bg-rgb) / .74); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
 /* the hackathon result, over the reflecting pool */
 .hackathon-result {
-  background: var(--glass); border: 1px solid var(--glass-line); border-radius: 22px;
+  --muted: var(--fg-2);
+  background: var(--glass), rgb(var(--bg-rgb) / .72); border: 1px solid var(--glass-line); border-radius: 22px;
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow);
 }
 /* the closing lines of the page, over its last photograph */
