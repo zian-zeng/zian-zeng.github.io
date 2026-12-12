@@ -3642,3 +3642,10 @@ html.cv-mode body > :not(.cv-view):not(.to-top):not(.bgm):not(script):not(style)
   .cv-page .tt-frame .tt-run { opacity: 1; animation: tt-run linear both; animation-timeline: scroll(root); }
 }
 @media (prefers-reduced-motion: reduce) { .cv-page .tt-frame .tt-run { animation: none; opacity: 0; } }
+
+/* Keep the current CV's project detail and emphasis readable on both layouts. */
+.project-description > p + p { margin-top: 1em; }
+.competition-label { display: block; margin-top: .45em; font: 600 .65em/1.4 var(--sans); color: var(--fg); }
+.challenge-title { color: var(--fg); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.cv-entry > p + p { margin-top: .7em; }
+.review-score { text-underline-offset: .2em; text-decoration-thickness: 1px; }
